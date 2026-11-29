@@ -3,7 +3,7 @@
         <section class="card" aria-labelledby="tautkan-peserta-heading">
             <h2 id="tautkan-peserta-heading" class="text-2xl">Tautkan akun ke workspace</h2>
             <p class="mt-2 text-base text-ink-muted">
-                Satu NIM memakai satu akun global. Tautkan akun yang sudah ada tanpa membuat akun baru atau mengubah nama, email, dan password.
+                Satu username peserta memakai satu akun lintas organisasi. Tautkan akun yang sudah ada tanpa membuat akun baru atau mengubah nama, email, dan password.
             </p>
 
             @if ($organizations->isEmpty())
@@ -28,8 +28,8 @@
                     </div>
 
                     <div>
-                        <label for="link_username" class="label">NIM</label>
-                        <input id="link_username" name="username" type="text" value="{{ old('username') }}" class="input" required autocomplete="off" autocapitalize="none" spellcheck="false" @error('username') aria-invalid="true" @enderror>
+                        <label for="link_username" class="label">Username peserta</label>
+                        <input id="link_username" name="username" type="text" value="{{ old('username') }}" class="input" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Contoh: nim123 atau id_anggota" @error('username') aria-invalid="true" @enderror>
                         @error('username') <p class="field-error">{{ $message }}</p> @enderror
                     </div>
 
@@ -60,8 +60,8 @@
                 @csrf
 
                 <div>
-                    <label for="verify_username" class="label">NIM</label>
-                    <input id="verify_username" name="username" type="text" value="{{ old('username') }}" class="input" required autocomplete="off" autocapitalize="none" spellcheck="false" @error('username', 'verify') aria-invalid="true" @enderror>
+                    <label for="verify_username" class="label">Username peserta</label>
+                    <input id="verify_username" name="username" type="text" value="{{ old('username') }}" class="input" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Contoh: nim123 atau id_anggota" @error('username', 'verify') aria-invalid="true" @enderror>
                     @error('username', 'verify') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
 

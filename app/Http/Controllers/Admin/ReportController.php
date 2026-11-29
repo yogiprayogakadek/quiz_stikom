@@ -81,6 +81,7 @@ class ReportController extends Controller
     public function beritaAcara(QuizSession $session): View
     {
         $session->load(['quiz.kelas', 'kelas']);
+        $organization = app(OrganizationContext::class)->current();
 
         $attempts = $session->attempts()
             ->mengikuti()
@@ -100,6 +101,7 @@ class ReportController extends Controller
 
         return view('admin.reports.berita-acara', compact(
             'session',
+            'organization',
             'attempts',
             'totalPeserta',
             'selesai',

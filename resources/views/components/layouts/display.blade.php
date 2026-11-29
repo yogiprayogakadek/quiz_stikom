@@ -6,7 +6,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $judul }} | {{ $appSettings->site_name }}</title>
-    <link rel="icon" href="{{ $appSettings->logoUrl() }}">
+    <link rel="icon" href="{{ $appSettings->faviconUrl() }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <x-brand-style />
 </head>

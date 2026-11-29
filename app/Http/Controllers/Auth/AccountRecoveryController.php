@@ -17,7 +17,9 @@ class AccountRecoveryController extends Controller
 {
     public function requestForm(): View
     {
-        return view('auth.forgot-password');
+        return view('auth.forgot-password', [
+            'organization' => app(\App\Support\OrganizationContext::class)->current(),
+        ]);
     }
 
     public function sendResetLink(Request $request): RedirectResponse
@@ -35,7 +37,11 @@ class AccountRecoveryController extends Controller
 
     public function resetForm(Request $request, string $token): View
     {
-        return view('auth.reset-password', ['token' => $token, 'email' => $request->query('email')]);
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => $request->query('email'),
+            'organization' => app(\App\Support\OrganizationContext::class)->current(),
+        ]);
     }
 
     public function reset(Request $request): RedirectResponse

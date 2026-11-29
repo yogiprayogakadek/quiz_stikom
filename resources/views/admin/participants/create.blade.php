@@ -1,6 +1,6 @@
 <x-layouts.admin
     :judul="$linkCandidate ? 'Tautkan peserta' : 'Tambah peserta'"
-    :keterangan="$linkCandidate ? 'Akun dengan NIM ini sudah terdaftar. Tambahkan ke workspace tanpa mengubah data akun.' : 'Buat akun peserta baru. Password kosong akan dibuat otomatis.'"
+    :keterangan="$linkCandidate ? 'Akun dengan username ini sudah terdaftar. Tambahkan ke workspace tanpa mengubah data akun.' : 'Buat akun peserta baru. Password kosong akan dibuat otomatis.'"
 >
     <x-slot:aksi>
         <a href="{{ route('admin.participants.index') }}" class="btn btn-ghost">
@@ -13,7 +13,7 @@
         <section class="card max-w-2xl" aria-labelledby="akun-terdaftar-heading">
             <h2 id="akun-terdaftar-heading" class="text-2xl">Akun sudah terdaftar</h2>
             <p class="mt-2 text-base text-ink-muted">
-                NIM <span class="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-sm font-semibold text-slate-700">{{ $linkCandidate['username'] }}</span>
+                Username <span class="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-sm font-semibold text-slate-700">{{ $linkCandidate['username'] }}</span>
                 sudah terdaftar sebagai <span class="font-bold text-ink">{{ $linkCandidate['nama'] }}</span>
                 @if ($linkCandidate['email_masked'])
                     dengan email {{ $linkCandidate['email_masked'] }}.
@@ -50,14 +50,14 @@
             <div>
                 <label for="username" class="label">Username</label>
                 <input id="username" name="username" type="text" value="{{ old('username') }}" class="input" required autocapitalize="none" spellcheck="false" @error('username') aria-invalid="true" @enderror>
-                <p class="help mt-2">Dipakai untuk masuk. Huruf, angka, garis bawah, dan tanda hubung.</p>
+                <p class="help mt-2">Dipakai untuk masuk (misalnya NIM, NIS, NIP, atau ID anggota). Huruf, angka, garis bawah, dan tanda hubung.</p>
                 @error('username') <p class="field-error">{{ $message }}</p> @enderror
             </div>
 
             <div>
                 <label for="email" class="label">Email</label>
                 <input id="email" name="email" type="email" value="{{ old('email') }}" class="input" maxlength="255" autocomplete="email" placeholder="nama@contoh.com" @error('email') aria-invalid="true" @enderror>
-                <p class="help mt-2">Wajib untuk akun baru. Untuk NIM yang sudah terdaftar, email akun existing tidak diubah.</p>
+                <p class="help mt-2">Wajib untuk akun baru. Untuk username yang sudah terdaftar, email akun lama tidak diubah.</p>
                 @error('email') <p class="field-error">{{ $message }}</p> @enderror
             </div>
 

@@ -88,7 +88,7 @@
                 </p>
             @else
                 <p class="mt-3 text-base text-ink-muted">
-                    Pembahasan aktif. Periksa jawaban benar dan alasan di bawah, lalu diskusikan dengan guru bila perlu.
+                    Pembahasan aktif. Periksa jawaban benar dan alasan di bawah, lalu diskusikan dengan pengajar bila perlu.
                 </p>
             @endif
 

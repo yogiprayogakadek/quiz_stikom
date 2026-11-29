@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreParticipantRequest;
 use App\Http\Requests\UpdateParticipantRequest;
 use App\Models\AuditLog;
+use App\Models\Kelas;
 use App\Models\User;
 use App\Services\OrganizationUsage;
 use App\Services\ParticipantLinking;
@@ -164,7 +165,7 @@ class ParticipantController extends Controller
         if (! is_array($candidate) || ! isset($candidate['id'], $candidate['username'], $candidate['nama'])) {
             return redirect()
                 ->route('admin.participants.create')
-                ->withErrors(['username' => 'Sesi tautan sudah berakhir. Masukkan NIM lagi.']);
+                ->withErrors(['username' => 'Sesi tautan sudah berakhir. Masukkan username lagi.']);
         }
 
         $participant = User::query()->find($candidate['id']);
@@ -178,7 +179,7 @@ class ParticipantController extends Controller
             || ! $linking->namesMatch($participant, $candidate['nama'])) {
             return redirect()
                 ->route('admin.participants.create')
-                ->withErrors(['username' => 'Akun tidak lagi tersedia. Masukkan NIM lagi.']);
+                ->withErrors(['username' => 'Akun tidak lagi tersedia. Masukkan username lagi.']);
         }
 
         if ($linking->isActiveMember($participant, $organizationId)) {
@@ -291,25 +292,32 @@ class ParticipantController extends Controller
             'name' => $participant->nama,
             'username' => $participant->username,
         ]);
-        $pesan = 'Peserta dikeluarkan dari workspace. Akun, NIM, dan riwayat kuis tetap tersimpan. Hubungi master platform jika akun ini perlu ditautkan lagi atau namanya dikoreksi.';
+        $pesan = 'Peserta dikeluarkan dari workspace. Akun, username, dan riwayat kuis tetap tersimpan. Hubungi master platform jika akun ini perlu ditautkan lagi atau namanya dikoreksi.';
 
         return redirect()->route('admin.participants.index')->with('sukses', $pesan);
     }
 
     public function importForm(): View
     {
-        return view('admin.participants.import');
+        $kelasList = Kelas::query()->orderBy('nama')->get(['id', 'nama']);
+
+        return view('admin.participants.import', compact('kelasList'));
     }
 
     public function import(Request $request, OrganizationUsage $usage, ParticipantLinking $linking): RedirectResponse
     {
         $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt', 'max:2048'],
+            'kelas_id' => ['nullable', 'integer'],
         ], [
             'file.required' => 'Pilih file CSV terlebih dahulu.',
             'file.mimes' => 'File harus berformat CSV.',
             'file.max' => 'Ukuran file maksimal 2 MB.',
         ]);
+
+        $kelasTarget = $request->filled('kelas_id')
+            ? Kelas::query()->findOrFail($request->integer('kelas_id'))
+            : null;
 
         $handle = fopen($request->file('file')->getRealPath(), 'r');
 
@@ -317,7 +325,17 @@ class ParticipantController extends Controller
             throw ValidationException::withMessages(['file' => 'File tidak bisa dibaca.']);
         }
 
-        $header = fgetcsv($handle);
+        $barisPertama = fgets($handle);
+        if ($barisPertama === false) {
+            fclose($handle);
+
+            throw ValidationException::withMessages(['file' => 'File CSV kosong.']);
+        }
+
+        $delimiter = substr_count($barisPertama, ';') > substr_count($barisPertama, ',') ? ';' : ',';
+        rewind($handle);
+
+        $header = fgetcsv($handle, 0, $delimiter);
 
         if ($header === false) {
             fclose($handle);
@@ -339,16 +357,19 @@ class ParticipantController extends Controller
             ]);
         }
 
+        $kolomEmail = array_search('email', $header, true);
         $kolomPassword = array_search('password', $header, true);
 
         $hasil = [];
         $usernameTerpakai = [];
+        $emailTerpakai = [];
+        $pesertaKelasIds = [];
         $baris = 1;
         $organization = app(OrganizationContext::class)->current();
         $organizationId = $organization?->id;
         $sisaKuota = $usage->participantRemaining($organizationId);
 
-        while (($row = fgetcsv($handle)) !== false) {
+        while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
             $baris++;
 
             if (count(array_filter($row, fn ($v) => trim((string) $v) !== '')) === 0) {
@@ -357,6 +378,7 @@ class ParticipantController extends Controller
 
             $nama = trim((string) ($row[$kolomNama] ?? ''));
             $username = trim((string) ($row[$kolomUsername] ?? ''));
+            $email = $kolomEmail !== false ? Str::lower(trim((string) ($row[$kolomEmail] ?? ''))) : '';
             $password = $kolomPassword !== false ? trim((string) ($row[$kolomPassword] ?? '')) : '';
             $existing = null;
 
@@ -373,16 +395,22 @@ class ParticipantController extends Controller
 
                 if ($existing !== null) {
                     if ($existing->trashed()) {
-                        $alasan = 'NIM sudah dipakai akun yang dinonaktifkan. Hubungi master platform.';
+                        $alasan = 'Username sudah dipakai akun yang dinonaktifkan. Hubungi master platform.';
                     } elseif (! $existing->isPeserta()) {
                         $alasan = 'Username sudah dipakai akun lain.';
                     } elseif (! $linking->namesMatch($existing, $nama)) {
-                        $alasan = 'NIM/username sudah terdaftar dengan nama berbeda. Periksa ejaan nama atau minta master platform menautkan dengan konfirmasi nama berbeda.';
-                    } elseif ($linking->isActiveMember($existing, $organizationId)) {
+                        $alasan = 'Username sudah terdaftar dengan nama berbeda. Periksa ejaan nama atau minta master platform menautkan dengan konfirmasi nama berbeda.';
+                    } elseif ($linking->isActiveMember($existing, $organizationId) && $kelasTarget === null) {
                         $alasan = 'Peserta sudah menjadi anggota workspace ini.';
-                    } elseif ($sisaKuota <= 0) {
+                    } elseif (! $linking->isActiveMember($existing, $organizationId) && $sisaKuota <= 0) {
                         $alasan = 'Kuota peserta workspace penuh.';
                     }
+                } elseif ($email !== '' && (mb_strlen($email) > 255 || filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
+                    $alasan = 'Format email tidak valid.';
+                } elseif ($email !== '' && isset($emailTerpakai[$email])) {
+                    $alasan = 'Email duplikat di dalam file.';
+                } elseif ($email !== '' && User::withTrashed()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+                    $alasan = 'Email sudah dipakai akun lain.';
                 } elseif ($password !== '' && mb_strlen($password) < 8) {
                     $alasan = 'Password minimal 8 karakter.';
                 } elseif ($sisaKuota <= 0) {
@@ -404,18 +432,31 @@ class ParticipantController extends Controller
             }
 
             $usernameTerpakai[Str::lower($username)] = true;
+            if ($email !== '') {
+                $emailTerpakai[$email] = true;
+            }
 
             if ($existing !== null) {
-                $linking->link($existing, $organization, 'csv_import');
-                $sisaKuota--;
+                $sudahAnggota = $linking->isActiveMember($existing, $organizationId);
+                if (! $sudahAnggota) {
+                    $linking->link($existing, $organization, 'csv_import');
+                    $sisaKuota--;
+                }
+                if ($kelasTarget !== null) {
+                    $pesertaKelasIds[] = $existing->id;
+                }
 
-                $alasanTautan = 'Akun existing ditautkan ke workspace ini. Password dan email tidak diubah.';
-                if (blank($existing->email)) {
-                    $alasanTautan .= ' Akun belum punya email.';
-                } elseif (! $existing->hasVerifiedEmail()) {
-                    $alasanTautan .= $existing->isSharedParticipant()
-                        ? ' Email belum terverifikasi; minta master platform.'
-                        : ' Email belum terverifikasi; verifikasi dari daftar peserta.';
+                $alasanTautan = $sudahAnggota
+                    ? 'Peserta sudah terdaftar di workspace dan dimasukkan ke kelas '.$kelasTarget?->nama.'.'
+                    : 'Akun existing ditautkan ke workspace ini. Password dan email tidak diubah.';
+                if (! $sudahAnggota) {
+                    if (blank($existing->email)) {
+                        $alasanTautan .= ' Akun belum punya email.';
+                    } elseif (! $existing->hasVerifiedEmail()) {
+                        $alasanTautan .= $existing->isSharedParticipant()
+                            ? ' Email belum terverifikasi; minta master platform.'
+                            : ' Email belum terverifikasi; verifikasi dari daftar peserta.';
+                    }
                 }
 
                 $hasil[] = [
@@ -437,14 +478,17 @@ class ParticipantController extends Controller
                 $dibuat = $password;
             }
 
+            $now = now();
             $userId = DB::table('users')->insertGetId([
                 'nama' => $nama,
                 'username' => $username,
+                'email' => $email !== '' ? $email : null,
+                'email_verified_at' => $email !== '' ? $now : null,
                 'password' => bcrypt($password),
                 'role' => 'peserta',
                 'must_change_password' => true,
-                'created_at' => now(),
-                'updated_at' => now(),
+                'created_at' => $now,
+                'updated_at' => $now,
             ]);
 
             DB::table('organization_memberships')->insert([
@@ -452,9 +496,12 @@ class ParticipantController extends Controller
                 'user_id' => $userId,
                 'role' => 'participant',
                 'status' => 'active',
-                'created_at' => now(),
-                'updated_at' => now(),
+                'created_at' => $now,
+                'updated_at' => $now,
             ]);
+            if ($kelasTarget !== null) {
+                $pesertaKelasIds[] = $userId;
+            }
             $sisaKuota--;
             AuditLog::record('participant_added', 'user', $userId, [
                 'name' => $nama,
@@ -467,12 +514,16 @@ class ParticipantController extends Controller
                 'nama' => $nama,
                 'username' => $username,
                 'status' => 'berhasil',
-                'alasan' => null,
+                'alasan' => $kelasTarget !== null ? 'Ditambahkan ke kelas '.$kelasTarget->nama.'.' : null,
                 'password' => $dibuat,
             ];
         }
 
         fclose($handle);
+
+        if ($kelasTarget !== null && $pesertaKelasIds !== []) {
+            $kelasTarget->peserta()->syncWithoutDetaching(array_values(array_unique($pesertaKelasIds)));
+        }
 
         $ringkasan = [
             'berhasil' => count(array_filter($hasil, fn ($h) => $h['status'] === 'berhasil')),
@@ -513,10 +564,10 @@ class ParticipantController extends Controller
 
     public function template(): StreamedResponse
     {
-        $isi = "nama,username,password\n"
-            ."Budi Santoso,budi,\n"
-            ."Siti Aminah,siti,rahasia123\n"
-            ."Raka Pratama,raka,\n";
+        $isi = "nama,username,email,password\n"
+            ."Budi Santoso,budi,budi@contoh.com,\n"
+            ."Siti Aminah,siti,,rahasia123\n"
+            ."Raka Pratama,raka,raka@contoh.com,\n";
 
         return response()->streamDownload(function () use ($isi) {
             echo $isi;

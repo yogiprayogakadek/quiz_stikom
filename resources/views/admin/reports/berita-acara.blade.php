@@ -1,14 +1,18 @@
+@php
+    $namaInstitusi = $organization?->name ?? $appSettings->organization_name ?? $appSettings->site_name;
+    $taglineInstitusi = trim((string) ($appSettings->site_tagline ?? ''));
+    $punyaLogoKustom = method_exists($appSettings, 'hasCustomLogo') && $appSettings->hasCustomLogo();
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Berita Acara - {{ $session->nama }}</title>
-    <link rel="icon" type="image/png" href="{{ asset('logo.png') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-    
+    <title>Berita Acara · {{ $session->nama }} | {{ $namaInstitusi }}</title>
+    <link rel="icon" href="{{ $appSettings->faviconUrl() }}">
+    @vite(['resources/css/app.css'])
+    <x-brand-style />
+
     <style>
         *, *::before, *::after {
             box-sizing: border-box;
@@ -17,7 +21,7 @@
         }
 
         body {
-            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            font-family: 'Atkinson Hyperlegible', system-ui, -apple-system, sans-serif;
             background-color: #f1f5f9;
             color: #0f172a;
             padding: 2rem;
@@ -59,11 +63,11 @@
         }
 
         .btn-primary {
-            background-color: #1e6ffb;
+            background-color: var(--color-brand-deep, #0369a1);
             color: #ffffff;
         }
         .btn-primary:hover {
-            background-color: #1557cf;
+            background-color: var(--color-brand-deeper, #075985);
         }
 
         .btn-secondary {
@@ -98,19 +102,21 @@
         }
 
         .kop-text h2 {
+            font-family: 'Hubot Sans Variable', 'Atkinson Hyperlegible', sans-serif;
             font-size: 1.25rem;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.04em;
             color: #0f172a;
         }
 
         .kop-text h1 {
-            font-size: 1.5rem;
+            font-family: 'Hubot Sans Variable', 'Atkinson Hyperlegible', sans-serif;
+            font-size: 1.4rem;
             font-weight: 800;
-            color: #1e6ffb;
+            color: var(--color-brand-deep, #0369a1);
             line-height: 1.2;
-            margin: 0.15rem 0;
+            margin: 0.2rem 0;
         }
 
         .kop-text p {
@@ -314,11 +320,15 @@
     <div class="paper">
         {{-- Kop Surat Resmi --}}
         <div class="kop-header">
-            <img src="{{ asset('logo.png') }}" alt="Logo" class="kop-logo">
+            @if ($punyaLogoKustom)
+                <img src="{{ $appSettings->logoUrl() }}" alt="Logo {{ $namaInstitusi }}" width="72" height="72" fetchpriority="high" class="kop-logo">
+            @endif
             <div class="kop-text">
-                <h2>{{ mb_strtoupper($appSettings->site_name) }}</h2>
-                <h1>BERITA ACARA & REKAP NILAI UJIAN</h1>
-                <p>Sistem Asesmen Terkomputerisasi Jaringan Lokal Kampus</p>
+                <h2>{{ mb_strtoupper($namaInstitusi) }}</h2>
+                <h1>BERITA ACARA &amp; REKAP NILAI UJIAN</h1>
+                @if ($taglineInstitusi !== '')
+                    <p>{{ $taglineInstitusi }}</p>
+                @endif
             </div>
         </div>
 
@@ -335,8 +345,8 @@
                 <span class="meta-value">{{ $session->nama }}</span>
             </div>
             <div class="meta-row">
-                <span class="meta-label">Mata Ujian / Kuis:</span>
-                <span class="meta-value">{{ $session->quiz->judul }}</span>
+                <span class="meta-label">Materi / Kuis:</span>
+                <span class="meta-value">{{ $session->quiz?->judul ?? '-' }}</span>
             </div>
             <div class="meta-row">
                 <span class="meta-label">Kelas:</span>
@@ -386,7 +396,7 @@
                 <tr>
                     <th class="text-center" style="width: 40px;">No</th>
                     <th>Nama Peserta</th>
-                    <th style="width: 120px;">Username / NIM</th>
+                    <th style="width: 130px;">Username / ID</th>
                     <th class="text-center" style="width: 70px;">Benar</th>
                     <th class="text-center" style="width: 80px;">Skor Akhir</th>
                     <th class="text-center" style="width: 85px;">Pelanggaran</th>
@@ -427,22 +437,22 @@
         {{-- Keterangan / Catatan Pengawas --}}
         <div style="font-size: 0.8125rem; color: #334155; margin-bottom: 1.5rem; line-height: 1.6;">
             <p><strong>Catatan Pelaksanaan:</strong></p>
-            <p>Ujian dilaksanakan secara serempak/mandiri pada jaringan lokal. Seluruh aktivitas ujian diawasi oleh sistem proctoring otomatis dan pengawas ruang ujian. Demikian berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
+            <p>Sesi evaluasi dilaksanakan pada ruang kerja {{ $namaInstitusi }} sesuai pengaturan waktu dan kebijakan pengawasan yang tercatat pada sistem. Demikian berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
         </div>
 
         {{-- Kolom Tanda Tangan Pengawas --}}
         <div class="signatures">
             <div class="sig-box">
-                <p>Pengawas Ruang Ujian,</p>
+                <p>Pengawas Sesi,</p>
                 <div class="sig-space"></div>
                 <div class="sig-line">( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</div>
-                <div class="sig-role">NIP / Identitas Pengawas</div>
+                <div class="sig-role">Identitas Pengawas</div>
             </div>
             <div class="sig-box">
                 <p>Mengetahui / Penanggung Jawab,</p>
                 <div class="sig-space"></div>
                 <div class="sig-line">{{ auth()->user()->nama }}</div>
-                <div class="sig-role">Administrator / Dosen Penguji</div>
+                <div class="sig-role">Pengelola / Penguji Sesi</div>
             </div>
         </div>
     </div>

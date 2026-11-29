@@ -1074,6 +1074,7 @@ class QuizEngine
             'kuis' => $quiz?->judul ?? 'Kuis tidak tersedia',
             'mode' => $session->mode,
             'status' => $session->status,
+            'kode_akses' => $session->kode_akses ?: null,
             'percobaan' => (bool) $quiz?->is_percobaan,
             'nilai_ditampilkan' => $session->nilaiTampil(),
             'bukti_layar_aktif' => $session->pakaiScreenProctoring(),

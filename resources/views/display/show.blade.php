@@ -13,9 +13,18 @@
             peringatanDilihat: {},
             tampilkanSkor: localStorage.getItem('display_tampilkan_skor') !== 'false',
             tampilkanPengawasan: localStorage.getItem('display_tampilkan_pengawasan') !== 'false',
+            pinManual: null,
             skorLimit: localStorage.getItem('display_skor_limit') || '5',
             halamanSkor: 1,
             polling: null,
+            get pinTerlihat() {
+                if (!this.state?.kode_akses) return false;
+                if (this.pinManual !== null) return this.pinManual;
+                return this.state.status === 'lobby' || this.state.status === 'draft';
+            },
+            togglePin() {
+                this.pinManual = !this.pinTerlihat;
+            },
             toggleSkor() {
                 this.tampilkanSkor = !this.tampilkanSkor;
                 localStorage.setItem('display_tampilkan_skor', this.tampilkanSkor);
@@ -313,10 +322,10 @@
 
         <header class="mx-auto flex w-full max-w-[1500px] flex-wrap items-center justify-between gap-4 border-b border-outline pb-6">
             <div class="flex items-center gap-3">
-                <img src="{{ $appSettings->logoUrl() }}" alt="Logo {{ $appSettings->site_name }}" class="h-12 w-12 object-contain">
+                <x-brand-mark :settings="$appSettings" size="xl" :alt="'Logo '.$appSettings->site_name" />
                 <div>
                     <p class="font-display text-2xl font-bold text-brand-deep">{{ $appSettings->site_name }}</p>
-                    <p class="text-base text-ink-muted">Layar kelas</p>
+                    <p class="text-base text-ink-muted">Layar ruang ujian</p>
                 </div>
             </div>
 
@@ -351,6 +360,20 @@
                 </button>
 
                 <!-- Supervision Status Bar Toggle Button -->
+                <template x-if="state?.kode_akses">
+                    <button
+                        type="button"
+                        @click="togglePin()"
+                        class="flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition"
+                        :class="pinTerlihat
+                            ? 'border-brand bg-brand-soft/60 text-brand-deep hover:bg-brand-soft'
+                            : 'border-outline bg-surface text-ink-muted opacity-70 hover:opacity-100'"
+                        :aria-pressed="pinTerlihat"
+                    >
+                        <span x-text="pinTerlihat ? ('PIN: ' + state.kode_akses) : 'PIN: Tersembunyi'"></span>
+                    </button>
+                </template>
+
                 <button
                     type="button"
                     @click="togglePengawasan()"
@@ -452,6 +475,13 @@
                     <h1 class="mt-4 text-[56px] leading-tight lg:text-[72px]">Menunggu sesi dimulai</h1>
                     <p class="display-number mt-8 text-[140px] text-brand-deep" x-text="state.total_peserta">0</p>
                     <p class="text-2xl text-ink-muted">peserta sudah bergabung</p>
+
+                    <template x-if="state.kode_akses && pinTerlihat">
+                        <div class="mx-auto mt-8 inline-flex flex-col items-center rounded-2xl border-2 border-brand bg-brand-soft/45 px-8 py-5">
+                            <span class="text-sm font-bold uppercase tracking-wider text-brand-deep">PIN Sesi Ujian</span>
+                            <span class="mt-1 font-mono text-5xl font-extrabold tracking-widest text-ink" x-text="state.kode_akses"></span>
+                        </div>
+                    </template>
 
                     <template x-if="state.peserta && state.peserta.length">
                         <ul class="mx-auto mt-10 flex max-w-5xl flex-wrap justify-center gap-3">
