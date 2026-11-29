@@ -18,8 +18,11 @@ use Throwable;
 
 class OrganizationRegistrationController extends Controller
 {
-    public function create(): View
+    public function create(Request $request): View
     {
+        $request->session()->forget('organization_id');
+        app()->forgetInstance('app.settings');
+
         return view('auth.register-organization', [
             'timezones' => timezone_identifiers_list(),
         ]);

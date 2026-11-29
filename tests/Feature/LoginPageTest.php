@@ -31,15 +31,19 @@ class LoginPageTest extends TestCase
             ->assertDontSee('Ilustrasi peserta mengerjakan kuis');
     }
 
-    public function test_organization_login_keeps_the_split_illustration_and_workspace_help_copy(): void
+    public function test_organization_login_shows_workspace_gate_panel_and_workspace_help_copy(): void
     {
         $organization = $this->organization();
 
         $this->get(route('organizations.login', $organization))
             ->assertOk()
-            ->assertSee('Ilustrasi peserta mengerjakan kuis')
+            ->assertSee('Alpha Login')
+            ->assertSee('/o/alpha-login-page')
+            ->assertSee('Skema alur ruang ujian terisolasi pada workspace organisasi')
             ->assertSee('role="img"', false)
-            ->assertSee('Kendala akun? Hubungi pengelola workspace.');
+            ->assertSee('Cari workspace lain')
+            ->assertSee('Kendala akun? Hubungi pengelola workspace.')
+            ->assertDontSee('login-illustration.png');
     }
 
     public function test_invalid_login_links_errors_to_their_fields(): void

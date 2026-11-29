@@ -84,7 +84,7 @@
                     </div>
                     <div>
                         <label for="mail_from_name" class="label">Nama pengirim</label>
-                        <input id="mail_from_name" name="mail_from_name" class="input" maxlength="120" value="{{ old('mail_from_name', $settings->mail_from_name ?: config('mail.from.name')) }}" placeholder="STIKOM Quiz" @error('mail_from_name') aria-invalid="true" aria-describedby="mail_from_name_error" @enderror>
+                        <input id="mail_from_name" name="mail_from_name" class="input" maxlength="120" value="{{ old('mail_from_name', $settings->mail_from_name ?: config('mail.from.name')) }}" placeholder="{{ $appSettings->site_name }}" @error('mail_from_name') aria-invalid="true" aria-describedby="mail_from_name_error" @enderror>
                         @error('mail_from_name') <p id="mail_from_name_error" class="field-error">{{ $message }}</p> @enderror
                     </div>
                 </div>

@@ -124,11 +124,11 @@
                     <div class="grid gap-3 sm:grid-cols-2">
                         <label class="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-outline p-4 has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
                             <input type="radio" name="login_layout" value="split" @checked(old('login_layout', $settings->login_layout) === 'split') x-model="layout">
-                            <span><strong class="block text-ink">Split</strong><span class="text-sm text-ink-muted">Ilustrasi di samping formulir pada layar lebar.</span></span>
+                            <span><strong class="block text-ink">Split</strong><span class="text-sm text-ink-muted">Panel identitas workspace di samping formulir pada layar lebar.</span></span>
                         </label>
                         <label class="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-outline p-4 has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
                             <input type="radio" name="login_layout" value="centered" @checked(old('login_layout', $settings->login_layout) === 'centered') x-model="layout">
-                            <span><strong class="block text-ink">Terpusat</strong><span class="text-sm text-ink-muted">Formulir ringkas tanpa panel ilustrasi.</span></span>
+                            <span><strong class="block text-ink">Terpusat</strong><span class="text-sm text-ink-muted">Formulir ringkas tanpa panel samping.</span></span>
                         </label>
                     </div>
                     @error('login_layout') <p class="field-error">{{ $message }}</p> @enderror
@@ -163,14 +163,23 @@
                                     <p class="truncate text-xs text-ink-subtle" x-text="siteTagline"></p>
                                 </div>
                             </div>
-                            <div class="rounded-xl border border-outline bg-page/70 p-3">
-                                <div class="flex h-36 items-center justify-center rounded-lg" style="background: var(--preview-soft);">
-                                    <span class="text-xs font-bold" style="color: var(--preview-deep);">Ilustrasi login</span>
+                            <div class="rounded-xl border border-outline bg-page p-4">
+                                <div class="flex items-center justify-between gap-2 border-b border-outline pb-2.5">
+                                    <span class="rounded-md px-2 py-0.5 text-[10px] font-bold" style="background: var(--preview-soft); color: var(--preview-deep);">Workspace Aktif</span>
+                                    @if ($activeOrganization)
+                                        <span class="font-mono text-[10px] text-ink-subtle">/o/{{ $activeOrganization->slug }}</span>
+                                    @endif
+                                </div>
+                                <p class="mt-2.5 truncate font-display text-sm font-extrabold text-ink">{{ $activeOrganization?->name ?? $settings->site_name }}</p>
+                                <div class="mt-3 grid grid-cols-3 gap-2 rounded-lg p-2.5" style="background: var(--preview-soft);">
+                                    <div class="rounded bg-page p-2 text-[10px] font-mono font-bold text-ink-muted">01 Kelas</div>
+                                    <div class="rounded bg-page p-2 text-[10px] font-mono font-bold" style="color: var(--preview-deep);">02 Sesi</div>
+                                    <div class="rounded bg-page p-2 text-[10px] font-mono font-bold text-ink-muted">03 Nilai</div>
                                 </div>
                             </div>
                             <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold text-ink-subtle">
-                                <span>Mode layar penuh</span>
-                                <span>Sinkron realtime</span>
+                                <span>Ruang ujian terkendali</span>
+                                <span>Simpan berkala</span>
                             </div>
                         </div>
 
@@ -203,7 +212,7 @@
                                     </div>
                                 </div>
 
-                                <p class="mt-3 text-center text-[10px] text-ink-subtle">Kendala akun? Hubungi admin kelas.</p>
+                                <p class="mt-3 text-center text-[10px] text-ink-subtle">Kendala akun? Hubungi pengelola workspace.</p>
                             </div>
                         </div>
                     </div>

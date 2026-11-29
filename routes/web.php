@@ -139,6 +139,7 @@ Route::prefix('master')->name('master.')->middleware(['auth', 'platform_admin'])
         ->name('system.failed-jobs.retry');
     Route::delete('system/failed-jobs/{id}', [SystemHealthController::class, 'forgetFailedJob'])
         ->name('system.failed-jobs.forget');
+    Route::put('system/branding', [SystemController::class, 'updateBranding'])->name('branding.update');
     Route::put('system/maintenance', [SystemController::class, 'updateMaintenance'])->name('maintenance.update');
 });
 

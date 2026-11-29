@@ -21,6 +21,9 @@ class HomeController extends Controller
             );
         }
 
+        $request->session()->forget('organization_id');
+        app()->forgetInstance('app.settings');
+
         $q = trim((string) $request->query('q', ''));
         $q = mb_substr($q, 0, 80);
 

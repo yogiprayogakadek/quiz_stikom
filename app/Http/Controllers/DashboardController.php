@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Answer;
 use App\Models\Attempt;
 use App\Models\Kelas;
 use App\Models\ParticipantLoginActivity;
@@ -83,6 +84,73 @@ class DashboardController extends Controller
         $loginHariIni = Attempt::whereHas('quizSession')
             ->where('created_at', '>=', now()->startOfDay())
             ->count();
+
+        $essayBaseQuery = Answer::query()
+            ->whereNull('dinilai_at')
+            ->whereHas('question', fn ($query) => $query->where('tipe', 'essay'))
+            ->whereHas('attempt', fn ($query) => $query->where('status', 'selesai')->whereHas('quizSession', fn ($sq) => $sq->whereHas('quiz')));
+
+        $essayMenunggu = (clone $essayBaseQuery)->count();
+        $essaySessionId = $essayMenunggu > 0
+            ? Attempt::query()
+                ->where('status', 'selesai')
+                ->whereHas('quizSession', fn ($sq) => $sq->whereHas('quiz'))
+                ->whereHas('answers', fn ($aq) => $aq->whereNull('dinilai_at')->whereHas('question', fn ($qq) => $qq->where('tipe', 'essay')))
+                ->latest('updated_at')
+                ->value('quiz_session_id')
+            : null;
+
+        $sesiBelumRilisQuery = QuizSession::query()
+            ->whereHas('quiz', fn ($query) => $query->where('is_percobaan', false))
+            ->where('status', 'selesai')
+            ->where('nilai_ditampilkan', false)
+            ->whereHas('attempts', fn ($query) => $query->where('status', 'selesai'));
+
+        $nilaiBelumRilis = (clone $sesiBelumRilisQuery)->count();
+        $nilaiSessionId = $nilaiBelumRilis > 0
+            ? (clone $sesiBelumRilisQuery)->latest('ditutup_at')->value('id')
+            : null;
+
+        $pelanggaranQuery = Attempt::query()
+            ->where('jumlah_pelanggaran', '>=', 3)
+            ->whereHas('quizSession', fn ($sq) => $sq->whereHas('quiz'));
+
+        $pelanggaranTinggi = (clone $pelanggaranQuery)->count();
+        $pelanggaranAttemptId = $pelanggaranTinggi > 0
+            ? (clone $pelanggaranQuery)->latest('updated_at')->value('id')
+            : null;
+
+        $tindakLanjut = [
+            'essay_menunggu' => $essayMenunggu,
+            'essay_url' => $essaySessionId ? route('admin.reports.session', $essaySessionId) : route('admin.sessions.index'),
+            'nilai_belum_rilis' => $nilaiBelumRilis,
+            'nilai_url' => $nilaiSessionId ? route('admin.reports.session', $nilaiSessionId) : route('admin.sessions.index'),
+            'pelanggaran_tinggi' => $pelanggaranTinggi,
+            'pelanggaran_url' => $pelanggaranAttemptId ? route('admin.reports.attempt', $pelanggaranAttemptId) : route('admin.sessions.index'),
+            'total' => $essayMenunggu + $nilaiBelumRilis + $pelanggaranTinggi,
+        ];
+
+        $timezone = app(OrganizationContext::class)->timezone();
+        $awalMinggu = now()->timezone($timezone)->subDays(6)->startOfDay();
+        $attemptMingguan = Attempt::query()
+            ->whereHas('quizSession', fn ($sq) => $sq->whereHas('quiz'))
+            ->where('created_at', '>=', $awalMinggu->copy()->utc())
+            ->get(['created_at'])
+            ->groupBy(fn (Attempt $attempt) => $attempt->created_at->timezone($timezone)->format('Y-m-d'))
+            ->map->count();
+
+        $aktivitas7Hari = collect(range(6, 0))->map(function (int $mundur) use ($timezone, $attemptMingguan) {
+            $hari = now()->timezone($timezone)->subDays($mundur);
+            $key = $hari->format('Y-m-d');
+
+            return [
+                'tanggal' => $key,
+                'label' => $hari->translatedFormat('D'),
+                'jumlah' => (int) ($attemptMingguan[$key] ?? 0),
+                'hari_ini' => $mundur === 0,
+            ];
+        })->all();
+
         $presence = $this->getPesertaOnline();
         $pesertaOnline = $presence['peserta'];
         $totalPesertaOnline = $presence['total'];
@@ -93,6 +161,8 @@ class DashboardController extends Controller
             'ringkasan',
             'sesiAktif',
             'sesiTerakhir',
+            'tindakLanjut',
+            'aktivitas7Hari',
             'leaderboardTerbaru',
             'loginHariIni',
             'pesertaOnline',
@@ -229,7 +299,7 @@ class DashboardController extends Controller
             ->map(fn (User $u) => [
                 'id' => $u->id,
                 'nama' => $u->nama,
-                'sub' => $u->isPeserta() ? ('NIM/Username: '.$u->username) : ('Administrator ('.$u->username.')'),
+                'sub' => $u->isPeserta() ? ('Username: '.$u->username) : ('Pengelola ('.$u->username.')'),
                 'role' => $u->role,
                 'url' => $u->isPeserta()
                     ? route('admin.participants.index', ['q' => $u->username])
@@ -274,7 +344,7 @@ class DashboardController extends Controller
             ->orderByDesc('dibuka_at')
             ->get();
 
-        $attempts = Attempt::with('quizSession.quiz')
+        $attempts = Attempt::with(['quizSession.quiz', 'quizSession.kelas'])
             ->where('user_id', $user->id)
             ->mengikuti()
             ->orderByDesc('updated_at')
@@ -310,9 +380,19 @@ class DashboardController extends Controller
         $stats = [
             'selesai' => $attempts->where('status', 'selesai')->count(),
             'total_skor' => (int) $totalPerPeserta->get($user->id, 0),
-            'streak' => max(1, $attempts->where('status', 'selesai')->count()),
-            'target_harian' => 3,
+            'kelas_diikuti' => $kelasSaya->count(),
         ];
+
+        $attemptBerjalan = $attempts->first(fn (Attempt $attempt) => $attempt->status === 'berjalan'
+            && $attempt->quizSession !== null
+            && $attempt->quizSession->status === 'berjalan'
+            && $attempt->quizSession->quiz !== null);
+
+        $hasilTerbaru = $attempts
+            ->filter(fn (Attempt $attempt) => $attempt->status === 'selesai' && $attempt->quizSession?->quiz !== null)
+            ->sortByDesc(fn (Attempt $attempt) => $attempt->selesai_at ?? $attempt->updated_at?->getTimestampMs() ?? 0)
+            ->take(5)
+            ->values();
 
         $tourBaru = $user->tour_completed_at === null;
 
@@ -326,7 +406,20 @@ class DashboardController extends Controller
         $tampilkanFeedback = ($attemptFeedback?->needsFeedbackPrompt() ?? false)
             && ! session('feedback_ditunda');
 
-        return view('peserta.dashboard', compact('sesiTersedia', 'attempts', 'sesiList', 'kelasSaya', 'leaderboard', 'stats', 'tourBaru', 'kelasFilter', 'attemptFeedback', 'tampilkanFeedback'));
+        return view('peserta.dashboard', compact(
+            'sesiTersedia',
+            'attempts',
+            'attemptBerjalan',
+            'hasilTerbaru',
+            'sesiList',
+            'kelasSaya',
+            'leaderboard',
+            'stats',
+            'tourBaru',
+            'kelasFilter',
+            'attemptFeedback',
+            'tampilkanFeedback',
+        ));
     }
 
     public function selesaikanTour(Request $request): JsonResponse
@@ -353,7 +446,7 @@ class DashboardController extends Controller
             ->orderByDesc('dibuka_at')
             ->get();
 
-        $attempts = Attempt::with('quizSession.quiz')
+        $attempts = Attempt::with(['quizSession.quiz', 'quizSession.kelas'])
             ->where('user_id', $user->id)
             ->mengikuti()
             ->orderByDesc('updated_at')

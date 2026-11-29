@@ -111,6 +111,28 @@
                 return tools.map((tool) => tool.rule_summary).join(' ');
             },
 
+            aturanPengawasan(sesi) {
+                const rules = sesi?.rules ?? {};
+                const butir = [];
+                if (rules.navigasi_sekuensial) {
+                    butir.push('Soal dikerjakan berurutan satu arah dan tidak dapat kembali ke soal sebelumnya.');
+                } else {
+                    butir.push('Anda dapat berpindah antar-nomor soal selama waktu pengerjaan masih tersedia.');
+                }
+                if (rules.timer_per_soal) {
+                    butir.push('Setiap soal memiliki batas waktu mandiri.');
+                }
+                if (rules.screen_proctoring === 'required') {
+                    butir.push('Wajib membagikan layar penuh ke browser untuk verifikasi pengawasan saat berpindah tab.');
+                } else if (rules.screen_proctoring === 'optional') {
+                    butir.push('Browser dapat meminta izin berbagi layar untuk audit pengawasan.');
+                }
+                if (rules.webcam_proctoring) {
+                    butir.push('Kamera perangkat mengambil tangkapan verifikasi berkala selama sesi.');
+                }
+                return butir.join(' ');
+            },
+
             bunyikanChime() {
                 try {
                     this.initAudio();
@@ -276,72 +298,97 @@
                 </button>
             </div>
 
-            {{-- HERO BANNER (Option A: Modern Dark Slate / High-Contrast Deep Navy) --}}
-            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-[#0b1b36] border border-slate-800/80 p-6 sm:p-8 lg:p-9 shadow-sm" data-tour="hero">
-                {{-- Ambient mesh glow --}}
-                <div class="absolute -right-10 -top-10 h-72 w-72 rounded-full bg-blue-500/15 blur-3xl pointer-events-none"></div>
-                <div class="absolute -left-12 -bottom-12 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none"></div>
-
-                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div class="max-w-xl">
-                        {{-- Status Pill --}}
-                        <div class="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-md px-3.5 py-1 text-xs font-semibold text-blue-200 border border-white/15 shadow-2xs mb-4">
-                            <span class="h-2 w-2 rounded-full bg-blue-400 animate-pulse"></span>
-                            <span>{{ $appSettings->site_tagline }}</span>
+            {{-- PRIORITAS #1: UJIAN SEDANG BERJALAN --}}
+            @if ($attemptBerjalan ?? null)
+                @php
+                    $sesiJalan = $attemptBerjalan->quizSession;
+                    $lanjutUrl = $sesiJalan->mode === 'acak'
+                        ? route('peserta.attempt.show', $attemptBerjalan)
+                        : route('peserta.session.play', $sesiJalan);
+                @endphp
+                <section aria-labelledby="attempt-aktif-heading" class="rounded-2xl border-2 border-brand bg-brand-soft/45 p-5 sm:p-6 shadow-xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="min-w-0">
+                            <span class="inline-flex items-center gap-1.5 rounded-lg bg-brand-deep px-2.5 py-1 text-xs font-extrabold text-white">
+                                <x-icon name="play" :size="13" />
+                                Pengerjaan Sedang Berjalan
+                            </span>
+                            <h2 id="attempt-aktif-heading" class="mt-2 font-display text-xl sm:text-2xl font-extrabold text-slate-900 truncate">
+                                {{ $sesiJalan->nama }}
+                            </h2>
+                            <p class="mt-0.5 text-sm text-slate-700">
+                                {{ $sesiJalan->quiz?->judul ?? 'Kuis' }}
+                                @if ($sesiJalan->kelas)
+                                    · {{ $sesiJalan->kelas->nama }}
+                                @endif
+                            </p>
                         </div>
+                        <a href="{{ $lanjutUrl }}" class="btn btn-primary shrink-0">
+                            <span>Lanjutkan Ujian</span>
+                            <x-icon name="play" :size="16" />
+                        </a>
+                    </div>
+                </section>
+            @endif
 
-                        {{-- Headline --}}
-                        <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
-                            Selamat Datang, <br class="hidden sm:inline" />
-                            <span class="text-blue-400">{{ auth()->user()->nama }}</span>
+            {{-- WORKSPACE PORTAL HEADER --}}
+            <section class="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs" data-tour="hero" aria-labelledby="peserta-header-heading">
+                <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
+                            <span class="font-bold text-brand-deep">{{ $appSettings->organization_name ?: $appSettings->site_name }}</span>
+                            <span aria-hidden="true">·</span>
+                            <span class="font-mono">{{ '@'.auth()->user()->username }}</span>
+                        </div>
+                        <h1 id="peserta-header-heading" class="mt-1.5 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                            Halo, {{ auth()->user()->nama }}
                         </h1>
-                        <p class="mt-2.5 text-sm sm:text-base text-slate-300 font-normal leading-relaxed">
-                            Akses kuis kelas dan selesaikan ujian tepat waktu untuk raih peringkat terbaik hari ini.
+                        <p class="mt-1 text-sm text-slate-600">
+                            Pilih sesi yang sedang dibuka pengelola, periksa aturan pengerjaan, lalu selesaikan soal tepat waktu.
                         </p>
-
-                        {{-- CTA Actions --}}
-                        <div class="mt-6 flex flex-wrap items-center gap-3">
-                            <a
-                                href="#sesi-tersedia"
-                                class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-xs transition active:scale-[0.98]"
-                            >
-                                <span>Mulai Kuis</span>
-                                <x-icon name="play" :size="16" />
-                            </a>
-                            <a
-                                href="{{ route('peserta.kelas.index') }}"
-                                class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 hover:text-white text-sm font-semibold border border-white/15 backdrop-blur-md transition"
-                            >
-                                <x-icon name="kelas" :size="16" />
-                                <span>Pilih Kelas</span>
-                            </a>
-                            <button
-                                type="button"
-                                @click="window.mulaiTourPeserta?.()"
-                                class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 hover:text-white text-sm font-semibold border border-white/15 backdrop-blur-md transition"
-                            >
-                                <x-icon name="book" :size="16" />
-                                <span>Panduan</span>
-                            </button>
-                        </div>
                     </div>
 
-                    {{-- Visual Card: Crisp framed illustration --}}
-                    <div class="relative flex-shrink-0 self-center md:self-auto">
-                        <div class="relative h-44 w-44 sm:h-48 sm:w-48 rounded-2xl overflow-hidden bg-slate-800/80 p-2 border border-slate-700/70 shadow-md">
-                            <img
-                                src="{{ asset('images/login-illustration.png') }}"
-                                alt="Ilustrasi Peserta Ujian"
-                                class="h-full w-full object-cover rounded-xl select-none pointer-events-none"
-                            >
-                        </div>
-                        <div class="absolute -bottom-2 -left-2 bg-slate-900/95 backdrop-blur-md rounded-xl px-3 py-1.5 shadow-sm border border-slate-700/80 flex items-center gap-2">
-                            <x-icon name="shield-check" :size="16" class="text-blue-400" />
-                            <span class="text-xs font-semibold text-slate-200">PIN Terverifikasi</span>
-                        </div>
+                    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <a
+                            href="#sesi-tersedia"
+                            class="inline-flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-deep hover:bg-brand-deeper text-white text-xs font-bold shadow-xs transition"
+                        >
+                            <x-icon name="play" :size="15" />
+                            <span>Sesi Dibuka</span>
+                        </a>
+                        <a
+                            href="{{ route('peserta.kelas.index') }}"
+                            class="inline-flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 transition"
+                        >
+                            <x-icon name="kelas" :size="15" />
+                            <span>{{ $appSettings->allow_pin_enrollment ? 'Gabung Kelas (PIN)' : 'Daftar Kelas' }}</span>
+                        </a>
+                        <button
+                            type="button"
+                            @click="window.mulaiTourPeserta?.()"
+                            class="inline-flex min-h-11 items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition"
+                        >
+                            <x-icon name="book" :size="15" />
+                            <span>Panduan</span>
+                        </button>
                     </div>
                 </div>
-            </div>
+
+                <dl class="mt-5 grid grid-cols-3 gap-3 border-t border-slate-100 pt-4">
+                    <div class="rounded-xl bg-slate-50/80 p-3 border border-slate-200/70">
+                        <dt class="text-xs font-bold text-slate-500">Sesi Dibuka</dt>
+                        <dd class="mt-1 font-display text-xl sm:text-2xl font-extrabold tabular-nums text-slate-900" x-text="sesiList.length">{{ count($sesiList) }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-slate-50/80 p-3 border border-slate-200/70">
+                        <dt class="text-xs font-bold text-slate-500">Kelas Diikuti</dt>
+                        <dd class="mt-1 font-display text-xl sm:text-2xl font-extrabold tabular-nums text-slate-900">{{ $kelasSaya->count() }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-slate-50/80 p-3 border border-slate-200/70">
+                        <dt class="text-xs font-bold text-slate-500">Ujian Selesai</dt>
+                        <dd class="mt-1 font-display text-xl sm:text-2xl font-extrabold tabular-nums text-slate-900">{{ $stats['selesai'] }}</dd>
+                    </div>
+                </dl>
+            </section>
 
             {{-- CONTINUE LEARNING / SESI DIBUKA --}}
             <section id="sesi-tersedia" aria-labelledby="sesi-tersedia-heading">
@@ -411,6 +458,15 @@
                                         ></span>
                                         <template x-if="sesi.kelas_nama">
                                             <span class="px-2.5 py-0.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700" x-text="sesi.kelas_nama"></span>
+                                        </template>
+                                        <template x-if="sesi.rules?.navigasi_sekuensial">
+                                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">Soal Berurutan</span>
+                                        </template>
+                                        <template x-if="sesi.rules?.timer_per_soal">
+                                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">Timer/Soal</span>
+                                        </template>
+                                        <template x-if="sesi.rules?.screen_proctoring && sesi.rules.screen_proctoring !== 'off'">
+                                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800">Layar Terawasi</span>
                                         </template>
                                     </div>
 
@@ -497,68 +553,59 @@
                 </div>
             </section>
 
-            {{-- 4 MINI BENTO CARDS --}}
-            <section aria-labelledby="fitur-kuis-heading">
-                <h2 id="fitur-kuis-heading" class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mb-4">
-                    Kategori & Fitur Kuis
-                </h2>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                    {{-- Card 1: Pilihan Ganda --}}
-                    <div class="rounded-2xl bg-[#f3e8ff]/70 border border-purple-200/80 p-4 sm:p-5 shadow-xs flex flex-col justify-between hover:bg-[#f3e8ff] transition">
-                        <div class="flex items-center justify-between">
-                            <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-purple-500/20 text-purple-700">
-                                <x-icon name="book" :size="20" />
-                            </span>
-                            <span class="text-xs font-extrabold text-purple-700">&rarr;</span>
-                        </div>
-                        <div class="mt-4">
-                            <h3 class="font-bold text-sm sm:text-base text-purple-950">Pilihan Ganda</h3>
-                            <p class="text-[11px] text-purple-800/80 font-medium mt-0.5">Otomatis dinilai</p>
-                        </div>
-                    </div>
-
-                    {{-- Card 2: Soal Essay --}}
-                    <div class="rounded-2xl bg-[#ffe4e6]/70 border border-rose-200/80 p-4 sm:p-5 shadow-xs flex flex-col justify-between hover:bg-[#ffe4e6] transition">
-                        <div class="flex items-center justify-between">
-                            <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-500/20 text-rose-700">
-                                <x-icon name="pencil" :size="20" />
-                            </span>
-                            <span class="text-xs font-extrabold text-rose-700">&rarr;</span>
-                        </div>
-                        <div class="mt-4">
-                            <h3 class="font-bold text-sm sm:text-base text-rose-950">Soal Essay</h3>
-                            <p class="text-[11px] text-rose-800/80 font-medium mt-0.5">Uraian & Review</p>
-                        </div>
-                    </div>
-
-                    {{-- Card 3: Mode Serempak (Sky/Cyan Theme) --}}
-                    <div class="rounded-2xl bg-sky-50 border border-sky-200/80 p-4 sm:p-5 shadow-xs flex flex-col justify-between hover:bg-sky-100/70 transition">
-                        <div class="flex items-center justify-between">
-                            <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-500/20 text-sky-700">
-                                <x-icon name="zap" :size="20" />
-                            </span>
-                            <span class="text-xs font-extrabold text-sky-700">&rarr;</span>
-                        </div>
-                        <div class="mt-4">
-                            <h3 class="font-bold text-sm sm:text-base text-sky-950">Mode Serempak</h3>
-                            <p class="text-[11px] text-sky-800/80 font-medium mt-0.5">Waktu bersama</p>
-                        </div>
-                    </div>
-
-                    {{-- Card 4: Mode Acak --}}
-                    <div class="rounded-2xl bg-[#fef3c7]/70 border border-amber-200/80 p-4 sm:p-5 shadow-xs flex flex-col justify-between hover:bg-[#fef3c7] transition">
-                        <div class="flex items-center justify-between">
-                            <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-700">
-                                <x-icon name="clock" :size="20" />
-                            </span>
-                            <span class="text-xs font-extrabold text-amber-700">&rarr;</span>
-                        </div>
-                        <div class="mt-4">
-                            <h3 class="font-bold text-sm sm:text-base text-amber-950">Mode Acak</h3>
-                            <p class="text-[11px] text-amber-800/80 font-medium mt-0.5">Urutan mandiri</p>
-                        </div>
-                    </div>
+            {{-- HASIL & PEMBAHASAN TERBARU --}}
+            <section aria-labelledby="hasil-terbaru-heading">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <h2 id="hasil-terbaru-heading" class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                        Hasil &amp; Riwayat Terbaru
+                    </h2>
+                    <a href="{{ route('peserta.history.index') }}" class="text-xs sm:text-sm font-bold text-brand-deep hover:underline">
+                        Semua riwayat
+                    </a>
                 </div>
+
+                @if (($hasilTerbaru ?? collect())->isEmpty())
+                    <div class="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+                        Belum ada ujian yang diselesaikan. Nilai dan pembahasan sesi yang telah Anda ikuti akan tampil di sini.
+                    </div>
+                @else
+                    <div class="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white shadow-xs overflow-hidden">
+                        @foreach ($hasilTerbaru as $riwayat)
+                            @php
+                                $sesiRiwayat = $riwayat->quizSession;
+                                $urlHasil = $sesiRiwayat->mode === 'acak'
+                                    ? route('peserta.attempt.result', $riwayat)
+                                    : route('peserta.session.result', $sesiRiwayat);
+                                $nilaiTampil = $sesiRiwayat->nilai_ditampilkan && $riwayat->nilai !== null;
+                            @endphp
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:px-5 hover:bg-slate-50/70 transition">
+                                <div class="min-w-0">
+                                    <p class="font-bold text-sm text-slate-900 truncate">{{ $sesiRiwayat->nama }}</p>
+                                    <p class="mt-0.5 text-xs text-slate-500 truncate">
+                                        {{ $sesiRiwayat->quiz?->judul ?? 'Kuis' }}
+                                        @if ($sesiRiwayat->kelas)
+                                            · {{ $sesiRiwayat->kelas->nama }}
+                                        @endif
+                                    </p>
+                                </div>
+                                <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                                    @if ($nilaiTampil)
+                                        <span class="rounded-lg bg-brand-soft px-2.5 py-1 text-xs font-extrabold tabular-nums text-brand-deep">
+                                            Nilai {{ (int) $riwayat->nilai }}
+                                        </span>
+                                    @else
+                                        <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                                            Menunggu rilis nilai
+                                        </span>
+                                    @endif
+                                    <a href="{{ $urlHasil }}" class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:border-brand hover:text-brand-deep transition">
+                                        <span>Lihat Hasil</span>
+                                    </a>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </section>
 
             {{-- KELAS SAYA SECTION --}}
@@ -626,96 +673,27 @@
 
         {{-- RIGHT COLUMN WIDGETS (4 Columns on xl, Sticky on Desktop) --}}
         <div class="xl:col-span-4 space-y-6 xl:sticky xl:top-8">
-            {{-- Top Stats Counters (Streak & Poin Gems) --}}
-            <div class="flex items-center justify-between gap-3">
-                <div class="flex-1 rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-xs flex items-center gap-3">
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-orange-600">
-                        <x-icon name="flame" :size="20" />
-                    </span>
+            {{-- RINGKASAN NILAI PESERTA --}}
+            <div class="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-xs">
+                <div class="flex items-center justify-between gap-3">
                     <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Streak Hari</p>
-                        <p class="text-base font-extrabold text-slate-900">{{ $stats['streak'] }} Hari</p>
+                        <p class="text-xs font-bold text-slate-500">Akumulasi Skor Terbaik</p>
+                        <p class="mt-1 font-display text-2xl font-extrabold tabular-nums text-slate-900">{{ number_format($stats['total_skor'], 0, ',', '.') }}</p>
                     </div>
-                </div>
-
-                <div class="flex-1 rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-xs flex items-center gap-3">
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
-                        <x-icon name="diamond" :size="20" />
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand-deep">
+                        <x-icon name="trophy" :size="22" />
                     </span>
-                    <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Nilai</p>
-                        <p class="text-base font-extrabold text-slate-900">{{ $stats['total_skor'] }}</p>
-                    </div>
                 </div>
+                <p class="mt-2 text-xs text-slate-500 leading-relaxed">
+                    Dihitung dari skor tertinggi pada setiap kuis yang nilainya telah dipublikasikan pengelola.
+                </p>
             </div>
 
-            {{-- WIDGET 1: TARGET HARIAN (Donut SVG) --}}
-            <div class="rounded-2xl bg-white border border-slate-200/80 p-6 shadow-xs">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="font-display text-base font-extrabold text-slate-900">Target Hari Ini</h3>
-                    <span class="text-xs font-bold text-slate-400">Minggu Ini</span>
-                </div>
-
-                <div class="flex items-center gap-5">
-                    @php
-                        $target = $stats['target_harian'];
-                        $selesai = min($target, $stats['selesai']);
-                        $percent = round(($selesai / max(1, $target)) * 100);
-                        $circumference = 2 * 3.14159 * 36;
-                        $dashoffset = $circumference - ($circumference * $percent / 100);
-                    @endphp
-                    <div class="relative h-24 w-24 flex-shrink-0">
-                        <svg class="h-full w-full -rotate-90" viewBox="0 0 88 88">
-                            <circle cx="44" cy="44" r="36" class="text-slate-100" stroke-width="8" stroke="currentColor" fill="transparent" />
-                            <circle
-                                cx="44"
-                                cy="44"
-                                r="36"
-                                class="text-blue-600 transition-all duration-1000 ease-out"
-                                stroke-width="8"
-                                stroke-dasharray="{{ $circumference }}"
-                                stroke-dashoffset="{{ $dashoffset }}"
-                                stroke-linecap="round"
-                                stroke="currentColor"
-                                fill="transparent"
-                            />
-                        </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                            <x-icon name="flame" :size="16" class="text-orange-500 mb-0.5" />
-                            <span class="text-xs font-extrabold text-slate-900 leading-none">{{ $selesai }}/{{ $target }}</span>
-                            <span class="text-[9px] font-bold text-slate-400">Kuis</span>
-                        </div>
-                    </div>
-
-                    <div class="min-w-0">
-                        <p class="text-sm font-extrabold text-slate-800">Hebat, Pertahankan!</p>
-                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                            {{ $stats['selesai'] > 0 ? 'Kamu sudah menyelesaikan kuis hari ini.' : 'Belum ada kuis selesai hari ini. Selesaikan 1 kuis untuk streak!' }}
-                        </p>
-                    </div>
-                </div>
-
-                {{-- Weekday Checklist (Mon-Fri) --}}
-                <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    @php
-                        $hariList = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
-                    @endphp
-                    @foreach ($hariList as $index => $hari)
-                        <div class="flex flex-col items-center gap-1.5">
-                            <span class="flex h-7 w-7 items-center justify-center rounded-full {{ $index <= ($stats['selesai'] - 1) || $index === 0 ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-300' }} text-xs font-bold shadow-2xs">
-                                <x-icon name="check" :size="14" />
-                            </span>
-                            <span class="text-[10px] font-bold text-slate-400 uppercase">{{ $hari }}</span>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-
-            {{-- WIDGET 2: LEADERBOARD / PERINGKAT KELAS --}}
+            {{-- LEADERBOARD / PERINGKAT KELAS --}}
             <div id="peringkat-kelas" class="rounded-2xl bg-white border border-slate-200/80 p-6 shadow-xs" data-tour="leaderboard">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="font-display text-base font-extrabold text-slate-900">Peringkat Kelas</h3>
-                    <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">Top Nilai</span>
+                    <span class="text-xs font-bold text-brand-deep bg-brand-soft px-2.5 py-1 rounded-full">Top Nilai</span>
                 </div>
 
                 <form method="GET" action="{{ route('peserta.dashboard') }}#peringkat-kelas" class="mb-4">
@@ -735,7 +713,7 @@
                     <div class="py-4 text-center">
                         <p class="text-xs text-slate-500">Belum ada nilai kuis tercatat untuk filter ini.</p>
                         @if ($kelasFilter !== null)
-                            <a href="{{ route('peserta.dashboard') }}#peringkat-kelas" class="mt-2 inline-block text-xs font-extrabold text-blue-600 hover:underline">
+                            <a href="{{ route('peserta.dashboard') }}#peringkat-kelas" class="mt-2 inline-block text-xs font-extrabold text-brand-deep hover:underline">
                                 Tampilkan semua kelas saya
                             </a>
                         @endif
@@ -746,14 +724,18 @@
                             @php
                                 $isMe = $pesertaTop->id === auth()->id();
                             @endphp
-                            <div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl transition {{ $isMe ? 'bg-blue-50/80 border border-blue-200/70' : 'hover:bg-slate-50' }}">
+                            <div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl transition {{ $isMe ? 'bg-brand-soft/60 border border-brand/30' : 'hover:bg-slate-50' }}">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    {{-- Position Pill --}}
-                                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold {{ $idx === 0 ? 'bg-amber-400 text-amber-950' : ($idx === 1 ? 'bg-slate-300 text-slate-900' : ($idx === 2 ? 'bg-amber-700 text-white' : 'text-slate-400')) }}">
-                                        {{ $idx + 1 }}
-                                    </span>
+                                    @if ($idx === 0)
+                                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-400 text-xs font-extrabold text-amber-950">1</span>
+                                    @elseif ($idx === 1)
+                                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-300 text-xs font-extrabold text-slate-900">2</span>
+                                    @elseif ($idx === 2)
+                                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-700 text-xs font-extrabold text-white">3</span>
+                                    @else
+                                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-extrabold text-slate-800">{{ $idx + 1 }}</span>
+                                    @endif
 
-                                    {{-- Avatar --}}
                                     <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-700 text-xs font-bold font-display">
                                         {{ strtoupper(substr($pesertaTop->nama, 0, 1)) }}
                                     </div>
@@ -765,7 +747,7 @@
                                                 <x-icon name="crown" :size="14" class="text-amber-500 inline ml-0.5" />
                                             @endif
                                             @if ($isMe)
-                                                <span class="text-[10px] font-extrabold text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded ml-1">Kamu</span>
+                                                <span class="text-[10px] font-extrabold text-brand-deep bg-white px-1.5 py-0.5 rounded ml-1 border border-brand/30">Anda</span>
                                             @endif
                                         </p>
                                     </div>
@@ -781,31 +763,21 @@
                 @endif
             </div>
 
-            {{-- WIDGET 3: TARGET KELULUSAN --}}
-            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#eff6ff] to-[#dbeafe] border border-blue-200/70 p-5 shadow-xs">
-                <div class="flex items-start gap-3.5">
-                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-xs">
-                        <x-icon name="trophy" :size="22" />
-                    </div>
-                    <div>
-                        <h4 class="text-sm font-extrabold text-blue-950">Target Kelulusan</h4>
-                        <p class="text-xs text-blue-800/80 mt-1 leading-relaxed">
-                            Selesaikan kuis untuk membuka rekap nilai dan sertifikat kelasmu!
-                        </p>
-                    </div>
-                </div>
-
-                <div class="mt-4">
-                    <div class="flex items-center justify-between text-[11px] font-bold text-blue-900 mb-1.5">
-                        <span>Progres Ujian</span>
-                        <span>{{ min(5, $stats['selesai']) }} / 5 Selesai</span>
-                    </div>
-                    <div class="h-2 w-full rounded-full bg-blue-200 overflow-hidden">
-                        <div
-                            class="h-full rounded-full bg-blue-600 transition-all duration-500"
-                            style="width: {{ min(100, ($stats['selesai'] / 5) * 100) }}%"
-                        ></div>
-                    </div>
+            {{-- PINTASAN KELAS & RIWAYAT --}}
+            <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+                <h3 class="font-display text-base font-extrabold text-slate-900">Akses Cepat Peserta</h3>
+                <p class="mt-1 text-xs text-slate-600 leading-relaxed">
+                    {{ $appSettings->allow_pin_enrollment
+                        ? 'Punya PIN kelas baru dari pengajar? Masuk ke halaman Kelas Saya untuk bergabung.'
+                        : 'Periksa daftar kelas yang ditugaskan kepada Anda atau tinjau kembali pembahasan kuis sebelumnya.' }}
+                </p>
+                <div class="mt-4 grid grid-cols-2 gap-2.5">
+                    <a href="{{ route('peserta.kelas.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-deep px-3 py-2 text-xs font-bold text-white hover:bg-brand-deeper transition">
+                        Kelas Saya
+                    </a>
+                    <a href="{{ route('peserta.history.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 transition">
+                        Riwayat Kuis
+                    </a>
                 </div>
             </div>
         </div>
@@ -831,6 +803,10 @@
                     <div class="py-4 sm:grid sm:grid-cols-[9rem_1fr] sm:gap-4">
                         <dt class="text-sm font-bold text-slate-900">Mode dan waktu</dt>
                         <dd class="mt-1 text-sm leading-relaxed text-slate-600 sm:mt-0" x-text="aturanWaktu(rulesSession)"></dd>
+                    </div>
+                    <div class="py-4 sm:grid sm:grid-cols-[9rem_1fr] sm:gap-4">
+                        <dt class="text-sm font-bold text-slate-900">Navigasi &amp; pengawasan</dt>
+                        <dd class="mt-1 text-sm leading-relaxed text-slate-600 sm:mt-0" x-text="aturanPengawasan(rulesSession)"></dd>
                     </div>
                     <div class="py-4 sm:grid sm:grid-cols-[9rem_1fr] sm:gap-4">
                         <dt class="text-sm font-bold text-slate-900">Pelanggaran</dt>

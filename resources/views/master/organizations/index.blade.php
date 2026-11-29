@@ -270,6 +270,67 @@
         </section>
     </div>
 
+    <section class="mt-6 rounded-2xl border border-outline bg-page p-5 sm:p-6" aria-labelledby="platform-branding-heading">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+            <div class="max-w-md">
+                <div class="flex items-center gap-3">
+                    <x-brand-mark :settings="$platformSettings" size="lg" />
+                    <div>
+                        <h2 id="platform-branding-heading" class="text-xl">Identitas platform</h2>
+                        <p class="text-xs font-semibold text-ink-subtle">Halaman publik, pendaftaran, dan konsol master</p>
+                    </div>
+                </div>
+                <p class="mt-3 text-sm leading-6 text-ink-muted">
+                    Atur nama, tagline, warna aksen, dan logo publik platform. Setiap workspace tetap menampilkan nama dan logonya masing-masing di ruang kerjanya.
+                </p>
+            </div>
+
+            <form method="POST" action="{{ route('master.branding.update') }}" enctype="multipart/form-data" class="w-full max-w-2xl space-y-4" data-progress-message="Menyimpan identitas platform...">
+                @csrf
+                @method('PUT')
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="platform_site_name" class="label">Nama platform</label>
+                        <input id="platform_site_name" name="site_name" class="input" required maxlength="80" value="{{ old('site_name', $platformSettings->site_name) }}" @error('site_name') aria-invalid="true" aria-describedby="platform_site_name_error" @enderror>
+                        @error('site_name') <p id="platform_site_name_error" class="field-error">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="platform_primary_color" class="label">Warna aksen utama</label>
+                        <div class="flex items-center gap-2">
+                            <input id="platform_primary_color" name="primary_color" type="text" class="input font-mono uppercase" required maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" value="{{ old('primary_color', $platformSettings->primary_color ?: '#0369a1') }}" @error('primary_color') aria-invalid="true" aria-describedby="platform_primary_color_error" @enderror>
+                        </div>
+                        <p class="help mt-1">Gunakan kode hex gelap (minimal kontras 4.5:1 terhadap teks putih), misalnya #0369A1.</p>
+                        @error('primary_color') <p id="platform_primary_color_error" class="field-error">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+
+                <div>
+                    <label for="platform_site_tagline" class="label">Tagline platform</label>
+                    <input id="platform_site_tagline" name="site_tagline" class="input" required maxlength="160" value="{{ old('site_tagline', $platformSettings->site_tagline) }}" @error('site_tagline') aria-invalid="true" aria-describedby="platform_site_tagline_error" @enderror>
+                    @error('site_tagline') <p id="platform_site_tagline_error" class="field-error">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2 sm:items-end">
+                    <div>
+                        <label for="platform_logo" class="label">Logo publik <span class="font-normal text-ink-subtle">(opsional)</span></label>
+                        <input id="platform_logo" name="logo" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" class="input py-2 text-sm" @error('logo') aria-invalid="true" aria-describedby="platform_logo_error" @enderror>
+                        <p class="help mt-1">Kosongkan untuk memakai ikon geometris bawaan platform.</p>
+                        @error('logo') <p id="platform_logo_error" class="field-error">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+                        @if ($platformSettings->hasCustomLogo())
+                            <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-coral-deep">
+                                <input type="checkbox" name="remove_logo" value="1" class="h-4 w-4 rounded border-outline text-coral focus:ring-brand">
+                                Hapus logo kustom
+                            </label>
+                        @endif
+                        <button type="submit" class="btn btn-primary w-full sm:w-auto">Simpan identitas</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
     <section @class([
         'mt-6 rounded-2xl border p-5 sm:p-6',
         'border-sun-deep/30 bg-sun-soft' => $platformSettings->maintenance_enabled,

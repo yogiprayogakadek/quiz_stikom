@@ -1,4 +1,4 @@
-<x-layouts.guest judul="Kuis kelas untuk banyak organisasi">
+<x-layouts.guest judul="Platform kuis dan ujian multi-organisasi">
     @php
         $hasilAwal = $organizations->map(fn ($organization) => [
             'name' => $organization->name,
@@ -14,12 +14,7 @@
             <div class="landing-nav-pill">
                 <a href="{{ route('home') }}" class="landing-brand" aria-label="{{ $appSettings->site_name }}, beranda">
                     <span class="landing-brand-mark">
-                        <img
-                            src="{{ $appSettings->logoUrl() }}"
-                            alt=""
-                            width="40"
-                            height="40"
-                        >
+                        <x-brand-mark :settings="$appSettings" size="lg" class="h-full w-full !rounded-[0.85rem] !shadow-none" />
                     </span>
                     <span class="min-w-0">
                         <span class="landing-brand-name">{{ $appSettings->site_name }}</span>
@@ -47,12 +42,12 @@
                 <div class="landing-hero-inner">
                     <div class="landing-hero-copy">
                         <h1 class="landing-headline">
-                            Kuis kelas.<br>
-                            <span>Ruang sendiri.</span>
+                            Ruang ujian terukur.<br>
+                            <span>Tiap organisasi terpisah.</span>
                         </h1>
 
                         <p class="landing-lede">
-                            Satu instalasi, banyak organisasi. Peserta masuk lewat organisasinya, dan tiap workspace mengelola kelas, kuis, soal, serta laporan tanpa bercampur.
+                            Kampus, sekolah, lembaga pelatihan, perusahaan, dan komunitas menjalankan kuis serta evaluasi di ruang kerjanya sendiri. Peserta masuk lewat halaman organisasinya tanpa bercampur dengan data organisasi lain.
                         </p>
 
                         <div
@@ -230,21 +225,21 @@
                                     <x-icon name="users" :size="16" />
                                     Multi-organisasi
                                 </dt>
-                                <dd class="landing-capability-copy">Satu instalasi, batas data per workspace.</dd>
+                                <dd class="landing-capability-copy">Batas data, kuota, dan identitas terpisah per workspace.</dd>
                             </div>
                             <div class="landing-capability">
                                 <dt class="landing-capability-label">
                                     <x-icon name="wifi" :size="16" />
-                                    Sesi realtime
+                                    Kelas &amp; jarak jauh
                                 </dt>
-                                <dd class="landing-capability-copy">Lobi, sesi, dan pantauan langsung.</dd>
+                                <dd class="landing-capability-copy">Mode proyektor serempak di ruangan atau sesi mandiri ber-PIN.</dd>
                             </div>
                             <div class="landing-capability">
                                 <dt class="landing-capability-label">
                                     <x-icon name="shield-check" :size="16" />
-                                    Nilai manusia
+                                    Koreksi terkendali
                                 </dt>
-                                <dd class="landing-capability-copy">AI menyarankan, manusia menetapkan.</dd>
+                                <dd class="landing-capability-copy">Skor objektif otomatis, rubrik essay, dan ralat kunci pasca-sesi.</dd>
                             </div>
                         </dl>
                     </div>
@@ -262,10 +257,10 @@
                     <div class="grid gap-10 lg:grid-cols-12 lg:gap-16">
                         <div class="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
                             <h2 class="font-display text-3xl font-extrabold leading-[1.05] tracking-tight text-landing-ink sm:text-4xl">
-                                Satu workspace,<br>batas yang jelas.
+                                Satu workspace,<br>kendali penuh.
                             </h2>
                             <p class="mt-4 max-w-sm text-base leading-relaxed text-landing-muted">
-                                Batas organisasi berlaku pada data dan akses, bukan hanya pada tampilan. Admin organisasi tidak melihat data organisasi lain.
+                                Batas organisasi ditegakkan pada query dan hak akses. Pengelola setiap organisasi menyusun soal, mengawasi sesi, dan mengarsipkan nilai di ruangnya sendiri.
                             </p>
                         </div>
 
@@ -273,32 +268,32 @@
                             <div class="landing-feature-list">
                                 <article class="landing-feature-row">
                                     <div>
-                                        <h3 class="landing-feature-title">Kelas dan peserta</h3>
-                                        <p class="landing-feature-copy">Buat kelas, atur cover, lalu tambahkan peserta satu per satu atau lewat impor. Peserta dapat masuk kelas sendiri memakai PIN bila kebijakan organisasi mengizinkannya.</p>
+                                        <h3 class="landing-feature-title">Empat tipe soal dan bank soal lintas kuis</h3>
+                                        <p class="landing-feature-copy">Susun pilihan ganda, pilihan majemuk (skor penuh atau parsial), isian singkat, serta essay terstruktur dengan tabel atau blok kode. Tempel draf langsung dari Word atau Google Docs, impor CSV, salin ulang dari bank soal workspace, atau gunakan bantuan AI sesuai konfigurasi organisasi.</p>
                                     </div>
                                 </article>
                                 <article class="landing-feature-row">
                                     <div>
-                                        <h3 class="landing-feature-title">Kuis dan bank soal</h3>
-                                        <p class="landing-feature-copy">Susun soal pilihan ganda dan essay, impor dari CSV, atau buat soal dengan provider AI yang diatur organisasi. Soal tersimpan di bank soal organisasi.</p>
+                                        <h3 class="landing-feature-title">Dua skema ujian: proyektor ruangan dan mandiri terawasi</h3>
+                                        <p class="landing-feature-copy">Jalankan Mode Serempak dengan tampilan proyektor untuk kelas tatap muka, atau Mode Acak mandiri dengan PIN sesi, navigasi sekuensial satu arah, batas waktu per soal, serta tangkapan bukti layar dan kamera yang hemat beban server.</p>
                                     </div>
                                 </article>
                                 <article class="landing-feature-row">
                                     <div>
-                                        <h3 class="landing-feature-title">Sesi dan pemantauan</h3>
-                                        <p class="landing-feature-copy">Buka lobi, pilih peserta, mulai sesi, lalu pantau jawaban dan kejadian seperti keluar layar penuh atau berpindah tab.</p>
+                                        <h3 class="landing-feature-title">Pemantauan langsung selama sesi berjalan</h3>
+                                        <p class="landing-feature-copy">Buka lobi tunggu, pantau progres jawaban serta perpindahan tab tiap peserta secara realtime, kirim pesan pengawas ke layar peserta, tambah waktu pengerjaan, atau minta tangkapan layar saat diperlukan.</p>
                                     </div>
                                 </article>
                                 <article class="landing-feature-row">
                                     <div>
-                                        <h3 class="landing-feature-title">Nilai dan laporan</h3>
-                                        <p class="landing-feature-copy">Tinjau jawaban essay, tetapkan nilai akhir, lalu unduh laporan sesi atau berita acara untuk arsip kelas.</p>
+                                        <h3 class="landing-feature-title">Penilaian essay, ralat kunci, dan sesi remidi</h3>
+                                        <p class="landing-feature-copy">Tinjau jawaban essay dengan panduan rubrik dan deteksi kemiripan antar-peserta. Bila ada koreksi soal setelah ujian ditutup, ralat kunci jawaban atau tetapkan soal bonus untuk menghitung ulang seluruh skor otomatis, lalu jadwalkan remidi terintegrasi.</p>
                                     </div>
                                 </article>
                                 <article class="landing-feature-row">
                                     <div>
-                                        <h3 class="landing-feature-title">Identitas organisasi</h3>
-                                        <p class="landing-feature-copy">Nama, logo, warna utama, judul login, dan deskripsi singkat diatur per organisasi oleh pengelolanya.</p>
+                                        <h3 class="landing-feature-title">Identitas organisasi, kelas ber-PIN, dan dokumen arsip</h3>
+                                        <p class="landing-feature-copy">Setiap organisasi mengatur nama, logo, warna utama, zona waktu, dan kebijakan masuk kelas dengan PIN. Naskah soal cetak A4, rekap nilai CSV, dan Berita Acara PDF tersedia langsung dari laporan sesi.</p>
                                     </div>
                                 </article>
                             </div>
@@ -311,33 +306,33 @@
                 <div class="mx-auto w-full max-w-[80rem] px-5 py-16 sm:px-8 sm:py-20">
                     <div class="max-w-2xl">
                         <h2 class="font-display text-3xl font-extrabold leading-[1.05] tracking-tight text-landing-ink sm:text-4xl">
-                            Dari kelas sampai nilai.
+                            Dari persiapan sampai arsip nilai.
                         </h2>
                         <p class="mt-4 text-base leading-relaxed text-landing-muted">
-                            Empat langkah yang sama untuk setiap organisasi, dengan data yang tetap terpisah.
+                            Alur kerja yang konsisten untuk kampus, sekolah, lembaga pelatihan, maupun tim internal organisasi.
                         </p>
                     </div>
 
                     <ol class="landing-flow mt-10">
                         <li class="landing-flow-step">
                             <span class="landing-flow-dot" aria-hidden="true">01</span>
-                            <h3 class="landing-flow-title">Admin menyiapkan kelas dan kuis.</h3>
-                            <p class="landing-flow-copy">Peserta ditambahkan ke kelas, soal disusun, dan sesi dijadwalkan.</p>
+                            <h3 class="landing-flow-title">Pengelola menyiapkan kelas dan soal.</h3>
+                            <p class="landing-flow-copy">Tambahkan peserta atau bagikan PIN kelas, susun soal, lalu tentukan aturan pengawasan sesi.</p>
                         </li>
                         <li class="landing-flow-step">
                             <span class="landing-flow-dot" aria-hidden="true">02</span>
-                            <h3 class="landing-flow-title">Peserta masuk lewat organisasinya.</h3>
-                            <p class="landing-flow-copy">Gunakan pencarian di halaman ini atau tautan login yang dibagikan admin.</p>
+                            <h3 class="landing-flow-title">Peserta masuk lewat halaman organisasinya.</h3>
+                            <p class="landing-flow-copy">Cari nama organisasi di halaman ini atau buka tautan khusus workspace yang dibagikan pengelola.</p>
                         </li>
                         <li class="landing-flow-step">
                             <span class="landing-flow-dot" aria-hidden="true">03</span>
-                            <h3 class="landing-flow-title">Sesi berjalan dan dipantau.</h3>
-                            <p class="landing-flow-copy">Admin melihat peserta yang bergabung dan kejadian selama kuis.</p>
+                            <h3 class="landing-flow-title">Sesi berjalan dengan pantauan langsung.</h3>
+                            <p class="landing-flow-copy">Jawaban tersimpan berkala termasuk saat sinyal sempat terputus, sementara pengawas memantau jalannya sesi.</p>
                         </li>
                         <li class="landing-flow-step">
                             <span class="landing-flow-dot" aria-hidden="true">04</span>
-                            <h3 class="landing-flow-title">Nilai dan laporan keluar di workspace.</h3>
-                            <p class="landing-flow-copy">Hasil sesi dapat diunduh tanpa berpindah ke organisasi lain.</p>
+                            <h3 class="landing-flow-title">Nilai, pembahasan, dan berita acara siap diunduh.</h3>
+                            <p class="landing-flow-copy">Pengelola mempublikasikan nilai sesuai kebijakan sesi dan mengunduh arsip laporan di workspace tersebut.</p>
                         </li>
                     </ol>
                 </div>
@@ -375,12 +370,7 @@
             <div class="mx-auto flex w-full max-w-[80rem] flex-col gap-5 px-5 py-8 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
                 <a href="{{ route('home') }}" class="landing-brand" aria-label="{{ $appSettings->site_name }}, beranda">
                     <span class="landing-brand-mark">
-                        <img
-                            src="{{ $appSettings->logoUrl() }}"
-                            alt=""
-                            width="40"
-                            height="40"
-                        >
+                        <x-brand-mark :settings="$appSettings" size="lg" class="h-full w-full !rounded-[0.85rem] !shadow-none" />
                     </span>
                     <span class="min-w-0">
                         <span class="landing-brand-name">{{ $appSettings->site_name }}</span>

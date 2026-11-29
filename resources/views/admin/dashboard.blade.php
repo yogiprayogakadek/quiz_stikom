@@ -473,7 +473,7 @@
                             {{-- Kategori: Peserta --}}
                             <div x-show="!memuat && hasil.peserta && hasil.peserta.length > 0" class="p-3">
                                 <div class="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                                    Peserta / Siswa (<span x-text="hasil.peserta.length"></span>)
+                                    Peserta (<span x-text="hasil.peserta.length"></span>)
                                 </div>
                                 <div class="space-y-1 mt-1">
                                     <template x-for="item in hasil.peserta" :key="'peserta-' + item.id">
@@ -522,14 +522,14 @@
                 <div class="flex items-center gap-2 self-end sm:self-auto shrink-0">
                     <a
                         href="{{ route('admin.quizzes.create') }}"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs transition"
+                        class="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 shadow-xs transition"
                     >
                         <x-icon name="plus" :size="14" />
                         <span>Kuis Baru</span>
                     </a>
                     <a
                         href="{{ route('admin.sessions.create') }}"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition"
+                        class="inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-deep hover:bg-brand-deeper text-white text-xs font-bold shadow-xs transition"
                     >
                         <x-icon name="play" :size="14" />
                         <span>Buka Sesi</span>
@@ -537,125 +537,127 @@
                 </div>
             </div>
 
-            {{-- HERO BANNER (Option A: Modern Dark Slate / High-Contrast Deep Navy) --}}
-            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-[#0b1b36] border border-slate-800/80 p-6 sm:p-8 lg:p-9 shadow-sm">
-                {{-- Ambient mesh glow --}}
-                <div class="absolute -right-10 -top-10 h-72 w-72 rounded-full bg-blue-500/15 blur-3xl pointer-events-none"></div>
-                <div class="absolute -left-12 -bottom-12 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none"></div>
-
-                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div class="max-w-xl">
-                        {{-- Status Pill --}}
-                        <div class="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-md px-3.5 py-1 text-xs font-semibold text-blue-200 border border-white/15 shadow-2xs mb-4">
-                            <span class="h-2 w-2 rounded-full bg-blue-400 animate-pulse"></span>
-                            <span>Sistem Ujian Aktif</span>
+            {{-- WORKSPACE OPERATIONAL HEADER --}}
+            <section class="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs" aria-labelledby="workspace-header-heading">
+                <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
+                            <span class="font-bold text-brand-deep">{{ $appSettings->organization_name ?: $appSettings->site_name }}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{{ now()->timezone($orgTimezone)->translatedFormat('d F Y') }}</span>
+                            <span aria-hidden="true">·</span>
+                            <span class="font-mono text-[11px]">{{ $orgTimezone }}</span>
                         </div>
-
-                        {{-- Headline --}}
-                        <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
-                            Selamat Datang, <br class="hidden sm:inline" />
-                            <span class="text-blue-400">{{ auth()->user()->nama }}</span>
+                        <h1 id="workspace-header-heading" class="mt-1.5 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                            Halo, {{ auth()->user()->nama }}
                         </h1>
-                        <p class="mt-2.5 text-sm sm:text-base text-slate-300 font-normal leading-relaxed">
-                            Pantau pelaksanaan kuis dan hasil ujian peserta secara real-time di seluruh kelas.
+                        <p class="mt-1 text-sm text-slate-600">
+                            Kelola kelas, pantau jalannya sesi ujian, dan tuntaskan penilaian peserta dari satu ruang kerja.
                         </p>
-
-                        {{-- CTA Actions --}}
-                        <div class="mt-6 flex flex-wrap items-center gap-3">
-                            <a
-                                href="{{ route('admin.sessions.create') }}"
-                                class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow-xs transition active:scale-[0.98]"
-                            >
-                                <span>Buka Sesi Ujian</span>
-                                <x-icon name="play" :size="16" />
-                            </a>
-                            <a
-                                href="{{ route('admin.quizzes.index') }}"
-                                class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 hover:text-white text-sm font-semibold border border-white/15 backdrop-blur-md transition"
-                            >
-                                <x-icon name="book" :size="16" />
-                                <span>Kelola Kuis</span>
-                            </a>
-                        </div>
                     </div>
 
-                    {{-- Visual Card: Crisp framed illustration --}}
-                    <div class="relative flex-shrink-0 self-center md:self-auto">
-                        <div class="relative h-44 w-44 sm:h-48 sm:w-48 rounded-2xl overflow-hidden bg-slate-800/80 p-2 border border-slate-700/70 shadow-md">
-                            <img
-                                src="{{ asset('images/login-illustration.png') }}"
-                                alt="Ilustrasi Admin"
-                                class="h-full w-full object-cover rounded-xl select-none pointer-events-none"
-                            >
+                    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <a
+                            href="{{ route('admin.classes.index') }}"
+                            class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
+                        >
+                            <x-icon name="kelas" :size="16" />
+                            <span>Kelola Kelas</span>
+                        </a>
+                        <a
+                            href="{{ route('admin.quizzes.index') }}"
+                            class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
+                        >
+                            <x-icon name="book" :size="16" />
+                            <span>Bank Kuis</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-slate-100 pt-5">
+                    <a href="{{ route('admin.participants.index') }}" class="group rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 hover:border-brand hover:bg-white transition">
+                        <div class="flex items-center justify-between text-slate-500 group-hover:text-brand-deep">
+                            <span class="text-xs font-bold">Anggota Peserta</span>
+                            <x-icon name="users" :size="16" />
                         </div>
-                        <div class="absolute -bottom-2 -left-2 bg-slate-900/95 backdrop-blur-md rounded-xl px-3 py-1.5 shadow-sm border border-slate-700/80 flex items-center gap-2">
-                            <x-icon name="clock" :size="16" class="text-blue-400" />
-                            <span class="text-xs font-semibold text-slate-200">{{ now()->timezone($orgTimezone)->translatedFormat('d F Y') }}</span>
+                        <p class="mt-2 font-display text-2xl font-extrabold tabular-nums text-slate-900">{{ number_format($ringkasan['peserta'], 0, ',', '.') }}</p>
+                    </a>
+
+                    <a href="{{ route('admin.quizzes.index') }}" class="group rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 hover:border-brand hover:bg-white transition">
+                        <div class="flex items-center justify-between text-slate-500 group-hover:text-brand-deep">
+                            <span class="text-xs font-bold">Kuis Tersedia</span>
+                            <x-icon name="book" :size="16" />
+                        </div>
+                        <p class="mt-2 font-display text-2xl font-extrabold tabular-nums text-slate-900">{{ number_format($ringkasan['kuis'], 0, ',', '.') }}</p>
+                    </a>
+
+                    <a href="{{ route('admin.quizzes.index') }}" class="group rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 hover:border-brand hover:bg-white transition">
+                        <div class="flex items-center justify-between text-slate-500 group-hover:text-brand-deep">
+                            <span class="text-xs font-bold">Butir Soal</span>
+                            <x-icon name="pencil" :size="16" />
+                        </div>
+                        <p class="mt-2 font-display text-2xl font-extrabold tabular-nums text-slate-900">{{ number_format($ringkasan['soal'], 0, ',', '.') }}</p>
+                    </a>
+
+                    <a href="{{ route('admin.sessions.index') }}" class="group rounded-xl border p-3.5 transition {{ $ringkasan['sesi_aktif'] > 0 ? 'border-brand/40 bg-brand-soft/40 hover:bg-brand-soft/60' : 'border-slate-200/80 bg-slate-50/70 hover:border-brand hover:bg-white' }}">
+                        <div class="flex items-center justify-between {{ $ringkasan['sesi_aktif'] > 0 ? 'text-brand-deep' : 'text-slate-500 group-hover:text-brand-deep' }}">
+                            <span class="text-xs font-bold">Sesi Aktif</span>
+                            <x-icon name="play" :size="16" />
+                        </div>
+                        <p class="mt-2 font-display text-2xl font-extrabold tabular-nums text-slate-900">{{ number_format($ringkasan['sesi_aktif'], 0, ',', '.') }}</p>
+                    </a>
+                </div>
+            </section>
+
+            {{-- ANTREAN TINDAK LANJUT PENGAJAR --}}
+            <section aria-labelledby="tindak-lanjut-heading" class="rounded-2xl border p-5 shadow-xs {{ ($tindakLanjut['total'] ?? 0) > 0 ? 'border-amber-200 bg-amber-50/50' : 'border-slate-200/80 bg-white' }}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-xl {{ ($tindakLanjut['total'] ?? 0) > 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700' }}">
+                            <x-icon :name="($tindakLanjut['total'] ?? 0) > 0 ? 'clock' : 'check'" :size="17" />
+                        </span>
+                        <div>
+                            <h2 id="tindak-lanjut-heading" class="font-display text-base font-extrabold text-slate-900">Perlu Ditindaklanjuti</h2>
+                            <p class="text-xs text-slate-600">
+                                {{ ($tindakLanjut['total'] ?? 0) > 0 ? 'Tugas penilaian dan pengawasan yang menunggu keputusan pengelola.' : 'Seluruh penilaian essay dan publikasi sesi selesai sudah tertangani.' }}
+                            </p>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            {{-- 4 MINI BENTO METRICS --}}
-            <section aria-labelledby="ringkasan-admin-heading">
-                <h2 id="ringkasan-admin-heading" class="sr-only">Ringkasan Statistik</h2>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                    {{-- Metric 1: Peserta --}}
-                    <a href="{{ route('admin.participants.index') }}" class="rounded-2xl bg-[#f3e8ff]/70 border border-purple-200/80 p-4 sm:p-5 shadow-xs flex flex-col justify-between hover:bg-[#f3e8ff] transition">
-                        <div class="flex items-center justify-between">
-                            <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-purple-500/20 text-purple-700">
-                                <x-icon name="users" :size="20" />
-                            </span>
-                            <span class="text-xs font-extrabold text-purple-700">&rarr;</span>
-                        </div>
-                        <div class="mt-4">
-                            <p class="text-2xl sm:text-3xl font-extrabold text-purple-950">{{ $ringkasan['peserta'] }}</p>
-                            <p class="text-xs font-bold text-purple-800/80 mt-0.5">Peserta Siswa</p>
-                        </div>
-                    </a>
+                @if (($tindakLanjut['total'] ?? 0) > 0)
+                    <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <a href="{{ $tindakLanjut['essay_url'] }}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 hover:border-brand transition">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-600">Essay Belum Dinilai</p>
+                                <p class="mt-1 font-display text-xl font-extrabold tabular-nums {{ $tindakLanjut['essay_menunggu'] > 0 ? 'text-amber-800' : 'text-slate-400' }}">
+                                    {{ $tindakLanjut['essay_menunggu'] }} <span class="font-sans text-xs font-semibold">jawaban</span>
+                                </p>
+                            </div>
+                            <span class="text-xs font-bold text-brand-deep shrink-0">Nilai &rarr;</span>
+                        </a>
 
-                    {{-- Metric 2: Soal --}}
-                    <a href="{{ route('admin.quizzes.index') }}" class="rounded-2xl bg-[#ffe4e6]/70 border border-rose-200/80 p-4 sm:p-5 shadow-xs flex flex-col justify-between hover:bg-[#ffe4e6] transition">
-                        <div class="flex items-center justify-between">
-                            <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-500/20 text-rose-700">
-                                <x-icon name="pencil" :size="20" />
-                            </span>
-                            <span class="text-xs font-extrabold text-rose-700">&rarr;</span>
-                        </div>
-                        <div class="mt-4">
-                            <p class="text-2xl sm:text-3xl font-extrabold text-rose-950">{{ $ringkasan['soal'] }}</p>
-                            <p class="text-xs font-bold text-rose-800/80 mt-0.5">Total Soal</p>
-                        </div>
-                    </a>
+                        <a href="{{ $tindakLanjut['nilai_url'] }}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 hover:border-brand transition">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-600">Nilai Belum Dirilis</p>
+                                <p class="mt-1 font-display text-xl font-extrabold tabular-nums {{ $tindakLanjut['nilai_belum_rilis'] > 0 ? 'text-brand-deep' : 'text-slate-400' }}">
+                                    {{ $tindakLanjut['nilai_belum_rilis'] }} <span class="font-sans text-xs font-semibold">sesi</span>
+                                </p>
+                            </div>
+                            <span class="text-xs font-bold text-brand-deep shrink-0">Buka &rarr;</span>
+                        </a>
 
-                    {{-- Metric 3: Kuis Tersedia --}}
-                    <a href="{{ route('admin.quizzes.index') }}" class="rounded-2xl bg-sky-50 border border-sky-200/80 p-4 sm:p-5 shadow-xs flex flex-col justify-between hover:bg-sky-100/70 transition">
-                        <div class="flex items-center justify-between">
-                            <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-500/20 text-sky-700">
-                                <x-icon name="book" :size="20" />
-                            </span>
-                            <span class="text-xs font-extrabold text-sky-700">&rarr;</span>
-                        </div>
-                        <div class="mt-4">
-                            <p class="text-2xl sm:text-3xl font-extrabold text-sky-950">{{ $ringkasan['kuis'] }}</p>
-                            <p class="text-xs font-bold text-sky-800/80 mt-0.5">Kuis Tersedia</p>
-                        </div>
-                    </a>
-
-                    {{-- Metric 4: Sesi Aktif --}}
-                    <a href="{{ route('admin.sessions.index') }}" class="rounded-2xl bg-[#fef3c7]/70 border border-amber-200/80 p-4 sm:p-5 shadow-xs flex flex-col justify-between hover:bg-[#fef3c7] transition">
-                        <div class="flex items-center justify-between">
-                            <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-700">
-                                <x-icon name="play" :size="20" />
-                            </span>
-                            <span class="text-xs font-extrabold text-amber-700">&rarr;</span>
-                        </div>
-                        <div class="mt-4">
-                            <p class="text-2xl sm:text-3xl font-extrabold text-amber-950">{{ $ringkasan['sesi_aktif'] }}</p>
-                            <p class="text-xs font-bold text-amber-800/80 mt-0.5">Sesi Aktif</p>
-                        </div>
-                    </a>
-                </div>
+                        <a href="{{ $tindakLanjut['pelanggaran_url'] }}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 hover:border-brand transition">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-600">Pelanggaran &ge; 3x</p>
+                                <p class="mt-1 font-display text-xl font-extrabold tabular-nums {{ $tindakLanjut['pelanggaran_tinggi'] > 0 ? 'text-rose-700' : 'text-slate-400' }}">
+                                    {{ $tindakLanjut['pelanggaran_tinggi'] }} <span class="font-sans text-xs font-semibold">peserta</span>
+                                </p>
+                            </div>
+                            <span class="text-xs font-bold text-brand-deep shrink-0">Tinjau &rarr;</span>
+                        </a>
+                    </div>
+                @endif
             </section>
 
             {{-- LIVE SESI MONITOR --}}
@@ -710,6 +712,11 @@
                                                     {{ $sesi->kelas->nama }}
                                                 </span>
                                             @endif
+                                            @if (filled($sesi->kode_akses))
+                                                <span class="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-slate-100 text-slate-800">
+                                                    PIN: {{ $sesi->kode_akses }}
+                                                </span>
+                                            @endif
                                         </div>
 
                                         <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 truncate">{{ $sesi->nama }}</h3>
@@ -719,10 +726,20 @@
                                     </div>
                                 </div>
 
-                                <div class="flex items-center gap-3 self-end md:self-center shrink-0">
+                                <div class="flex flex-wrap items-center gap-2.5 self-end md:self-center shrink-0">
+                                    @if ($sesi->display_token)
+                                        <a
+                                            href="{{ route('display.show', $sesi->display_token) }}"
+                                            target="_blank"
+                                            rel="noopener"
+                                            class="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 transition"
+                                        >
+                                            <span>Layar Proyektor</span>
+                                        </a>
+                                    @endif
                                     <a
                                         href="{{ route('admin.sessions.show', $sesi) }}"
-                                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-xs transition active:scale-[0.98]"
+                                        class="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-deep hover:bg-brand-deeper text-white text-sm font-bold shadow-xs transition active:scale-[0.98]"
                                     >
                                         <span>Buka Monitor</span>
                                         <x-icon name="chart" :size="16" />
@@ -737,6 +754,58 @@
                         >
                             Tidak ada sesi ujian aktif yang cocok dengan kata kunci "<span class="font-bold text-slate-800" x-text="cari"></span>".
                         </div>
+                    </div>
+                @endif
+            </section>
+
+            {{-- SESI BARU SELESAI --}}
+            <section aria-labelledby="sesi-terakhir-heading">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <h2 id="sesi-terakhir-heading" class="font-display text-xl font-extrabold text-slate-900 tracking-tight">
+                        Sesi Baru Selesai
+                    </h2>
+                    <a href="{{ route('admin.sessions.index') }}" class="text-xs sm:text-sm font-bold text-slate-600 hover:text-brand-deep hover:underline">
+                        Arsip sesi
+                    </a>
+                </div>
+
+                @if ($sesiTerakhir->isEmpty())
+                    <div class="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+                        Belum ada sesi yang diselesaikan. Laporan nilai dan opsi remidi akan muncul di sini setelah sesi ditutup.
+                    </div>
+                @else
+                    <div class="divide-y divide-slate-100 rounded-2xl border border-slate-200/80 bg-white shadow-xs overflow-hidden">
+                        @foreach ($sesiTerakhir as $sesiSelesai)
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:px-5 hover:bg-slate-50/70 transition">
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <p class="font-bold text-sm text-slate-900 truncate">{{ $sesiSelesai->nama }}</p>
+                                        <span class="rounded-md px-2 py-0.5 text-[11px] font-bold {{ $sesiSelesai->nilai_ditampilkan ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800' }}">
+                                            {{ $sesiSelesai->nilai_ditampilkan ? 'Nilai dirilis' : 'Nilai ditahan' }}
+                                        </span>
+                                    </div>
+                                    <p class="mt-0.5 text-xs text-slate-500 truncate">
+                                        {{ $sesiSelesai->quiz?->judul ?? 'Kuis' }}
+                                        @if ($sesiSelesai->kelas)
+                                            · {{ $sesiSelesai->kelas->nama }}
+                                        @endif
+                                        · {{ $sesiSelesai->attempts_count }} peserta
+                                        @if ($sesiSelesai->ditutup_at)
+                                            · Ditutup {{ $sesiSelesai->ditutup_at->timezone($orgTimezone)->translatedFormat('d M H:i') }}
+                                        @endif
+                                    </p>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <a href="{{ route('admin.reports.session', $sesiSelesai) }}" class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:border-brand hover:text-brand-deep transition">
+                                        <x-icon name="chart" :size="14" />
+                                        <span>Laporan</span>
+                                    </a>
+                                    <a href="{{ route('admin.sessions.remidi.create', $sesiSelesai) }}" class="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200 transition">
+                                        <span>Remidi</span>
+                                    </a>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
                 @endif
             </section>
@@ -819,7 +888,7 @@
                                     <span class="text-[10px] text-slate-400 font-mono" x-text="notif.waktu"></span>
                                 </div>
                                 <p class="text-xs font-extrabold text-slate-900 truncate mt-0.5" x-text="notif.nama"></p>
-                                <p class="text-[11px] text-slate-500 truncate" x-text="notif.username ? 'NIM: ' + notif.username : notif.pesan"></p>
+                                <p class="text-[11px] text-slate-500 truncate" x-text="notif.username ? '@' + notif.username : notif.pesan"></p>
                             </div>
                             <button
                                 type="button"
@@ -881,7 +950,7 @@
                                 </div>
                                 <div class="min-w-0">
                                     <p class="text-xs font-bold text-slate-800 truncate" x-text="p.nama"></p>
-                                    <p class="text-[10px] text-slate-400 truncate" x-text="'NIM: ' + p.username"></p>
+                                    <p class="text-[10px] text-slate-500 font-mono truncate" x-text="'@' + p.username"></p>
                                     <p class="mt-0.5 text-[10px] font-semibold text-emerald-700" x-text="aktivitasTerakhir(p.last_activity_at)"></p>
                                 </div>
                             </div>
@@ -938,61 +1007,39 @@
                 </div>
             </div>
 
-            {{-- WIDGET 1: AKTIVITAS UJIAN HARI INI (Donut SVG) --}}
+            {{-- WIDGET 1: PENGERJAAN 7 HARI TERAKHIR (DATA AKTUAL) --}}
             <div class="rounded-2xl bg-white border border-slate-200/80 p-6 shadow-xs">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="font-display text-base font-extrabold text-slate-900">Aktivitas Hari Ini</h3>
-                    <span class="text-xs font-bold text-slate-400">{{ now()->timezone($orgTimezone)->translatedFormat('d M') }}</span>
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h3 class="font-display text-base font-extrabold text-slate-900">Pengerjaan 7 Hari Terakhir</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">{{ $loginHariIni }} pengerjaan dimulai hari ini</p>
+                    </div>
+                    <span class="text-xs font-bold text-slate-500">{{ now()->timezone($orgTimezone)->translatedFormat('d M') }}</span>
                 </div>
 
-                <div class="flex items-center gap-5">
-                    @php
-                        $targetPeserta = max(1, $ringkasan['peserta']);
-                        $hadirPercent = min(100, round(($loginHariIni / $targetPeserta) * 100));
-                        $circumference = 2 * 3.14159 * 36;
-                        $dashoffset = $circumference - ($circumference * $hadirPercent / 100);
-                    @endphp
-                    <div class="relative h-24 w-24 flex-shrink-0">
-                        <svg class="h-full w-full -rotate-90" viewBox="0 0 88 88">
-                            <circle cx="44" cy="44" r="36" class="text-slate-100" stroke-width="8" stroke="currentColor" fill="transparent" />
-                            <circle
-                                cx="44"
-                                cy="44"
-                                r="36"
-                                class="text-blue-600 transition-all duration-1000 ease-out"
-                                stroke-width="8"
-                                stroke-dasharray="{{ $circumference }}"
-                                stroke-dashoffset="{{ $dashoffset }}"
-                                stroke-linecap="round"
-                                stroke="currentColor"
-                                fill="transparent"
-                            />
-                        </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                            <span class="text-sm font-extrabold text-slate-900 leading-none">{{ $hadirPercent }}%</span>
-                            <span class="text-[9px] font-bold text-slate-400">Kehadiran</span>
-                        </div>
-                    </div>
-
-                    <div class="min-w-0">
-                        <p class="text-sm font-extrabold text-slate-800">Partisipasi Ujian</p>
-                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                            {{ $loginHariIni }} dari {{ $ringkasan['peserta'] }} peserta mengikuti sesi ujian hari ini.
-                        </p>
-                    </div>
-                </div>
-
-                {{-- Weekday Checklist (Mon-Fri) --}}
-                <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    @php
-                        $hariList = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
-                    @endphp
-                    @foreach ($hariList as $index => $hari)
-                        <div class="flex flex-col items-center gap-1.5">
-                            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-white text-xs font-bold shadow-2xs">
-                                <x-icon name="check" :size="14" />
+                @php
+                    $maks7Hari = max(1, collect($aktivitas7Hari ?? [])->max('jumlah') ?? 0);
+                @endphp
+                <div class="mt-4 grid grid-cols-7 gap-2 items-end pt-2" role="list" aria-label="Jumlah pengerjaan kuis tujuh hari terakhir">
+                    @foreach (($aktivitas7Hari ?? []) as $hariItem)
+                        @php
+                            $tinggiBar = $hariItem['jumlah'] > 0
+                                ? max(22, (int) round(($hariItem['jumlah'] / $maks7Hari) * 64))
+                                : 8;
+                        @endphp
+                        <div class="flex flex-col items-center gap-1.5" role="listitem">
+                            <span class="text-[10px] font-mono font-bold tabular-nums {{ $hariItem['jumlah'] > 0 ? 'text-slate-800' : 'text-slate-400' }}">
+                                {{ $hariItem['jumlah'] }}
                             </span>
-                            <span class="text-[10px] font-bold text-slate-400 uppercase">{{ $hari }}</span>
+                            <div class="w-full flex items-end justify-center h-16 rounded-lg bg-slate-50 p-1">
+                                <div
+                                    class="w-full rounded-md transition-all {{ $hariItem['jumlah'] > 0 ? 'bg-brand-deep' : 'bg-slate-200' }}"
+                                    style="height: {{ $tinggiBar }}px;"
+                                ></div>
+                            </div>
+                            <span class="text-[10px] font-bold uppercase {{ $hariItem['hari_ini'] ? 'text-brand-deep' : 'text-slate-500' }}">
+                                {{ $hariItem['label'] }}
+                            </span>
                         </div>
                     @endforeach
                 </div>
@@ -1046,9 +1093,11 @@
                         @foreach ($leaderboardTerbaru as $idx => $baris)
                             <div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl hover:bg-slate-50 transition">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold {{ $idx === 0 ? 'bg-amber-400 text-amber-950' : 'bg-slate-100 text-slate-600' }}">
-                                        {{ $idx + 1 }}
-                                    </span>
+                                    @if ($idx === 0)
+                                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-400 text-xs font-extrabold text-amber-950">1</span>
+                                    @else
+                                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-extrabold text-slate-800">{{ $idx + 1 }}</span>
+                                    @endif
                                     <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-700 text-xs font-bold font-display">
                                         {{ strtoupper(substr($baris->nama ?? 'P', 0, 1)) }}
                                     </div>

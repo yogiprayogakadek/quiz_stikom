@@ -56,12 +56,7 @@
             <div class="reg-nav-pill">
                 <a href="{{ route('home') }}" class="landing-brand" aria-label="{{ $appSettings->site_name }}, beranda">
                     <span class="landing-brand-mark">
-                        <img
-                            src="{{ $appSettings->logoUrl() }}"
-                            alt=""
-                            width="40"
-                            height="40"
-                        >
+                        <x-brand-mark :settings="$appSettings" size="lg" class="h-full w-full !rounded-[0.85rem] !shadow-none" />
                     </span>
                     <span class="min-w-0">
                         <span class="landing-brand-name">{{ $appSettings->site_name }}</span>

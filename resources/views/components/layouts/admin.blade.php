@@ -1,9 +1,15 @@
 @props(['judul' => 'Dashboard', 'keterangan' => null, 'canvas' => false])
 
 @php
-    $homeUrl = auth()->user()->isPlatformAdmin() && ! $hasWorkspace
+    $currentUser = auth()->user();
+    $homeUrl = $currentUser->isPlatformAdmin() && ! $hasWorkspace
         ? route('master.organizations.index')
         : route('admin.dashboard');
+    $roleLabel = $currentUser->isPlatformAdmin()
+        ? 'Master Platform'
+        : ($currentUser->isCurrentOrganizationOwner() ? 'Owner Workspace' : 'Admin Pengajar');
+    $panelSubtitle = $appSettings->organization_name
+        ?: ($currentUser->isPlatformAdmin() && ! $hasWorkspace ? 'Konsol Master' : 'Panel Pengelola');
 @endphp
 
 <!DOCTYPE html>
@@ -13,7 +19,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $judul }} | {{ $appSettings->site_name }}</title>
-    <link rel="icon" href="{{ $appSettings->logoUrl() }}">
+    <link rel="icon" href="{{ $appSettings->faviconUrl() }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <x-brand-style />
 </head>
@@ -59,13 +65,11 @@
     >
         <div class="flex flex-1 flex-col" style="min-height: 0;">
             <div class="flex shrink-0 items-center justify-between pb-4 border-b border-slate-100">
-                <a href="{{ $homeUrl }}" class="flex items-center gap-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-100 p-2 shadow-xs ring-1 ring-slate-200/70">
-                        <img src="{{ $appSettings->logoUrl() }}" alt="Logo {{ $appSettings->site_name }}" class="h-full w-full object-contain">
-                    </div>
-                    <div>
-                        <span class="font-display text-lg font-extrabold tracking-tight text-slate-900 block leading-tight">{{ $appSettings->site_name }}</span>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">{{ $appSettings->organization_name ?: 'Panel Administrator' }}</span>
+                <a href="{{ $homeUrl }}" class="flex items-center gap-3 min-w-0">
+                    <x-brand-mark :settings="$appSettings" size="lg" :alt="'Logo '.$appSettings->site_name" />
+                    <div class="min-w-0">
+                        <span class="font-display text-lg font-extrabold tracking-tight text-slate-900 block leading-tight truncate">{{ $appSettings->site_name }}</span>
+                        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block truncate">{{ $panelSubtitle }}</span>
                     </div>
                 </a>
                 <button
@@ -110,10 +114,18 @@
                 </a>
                 <a
                     href="{{ route('admin.sessions.index') }}"
-                    class="flex items-center gap-3.5 rounded-2xl px-4 py-3 text-sm font-bold transition {{ request()->routeIs('admin.sessions.*') ? 'bg-[#e6f0fd] text-[#1e6ffb] shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
+                    class="flex items-center gap-3.5 rounded-2xl px-4 py-3 text-sm font-bold transition {{ request()->routeIs('admin.sessions.*', 'admin.reports.*') ? 'bg-[#e6f0fd] text-[#1e6ffb] shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
                 >
-                    <x-icon name="play" :size="20" class="{{ request()->routeIs('admin.sessions.*') ? 'text-[#1e6ffb]' : 'text-slate-400' }}" />
+                    <x-icon name="play" :size="20" class="{{ request()->routeIs('admin.sessions.*', 'admin.reports.*') ? 'text-[#1e6ffb]' : 'text-slate-400' }}" />
                     <span>Sesi Ujian</span>
+                </a>
+                <a
+                    href="{{ route('admin.feedback.index') }}"
+                    class="flex items-center gap-3.5 rounded-2xl px-4 py-3 text-sm font-bold transition {{ request()->routeIs('admin.feedback.*') ? 'bg-[#e6f0fd] text-[#1e6ffb] shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
+                    @if (request()->routeIs('admin.feedback.*')) aria-current="page" @endif
+                >
+                    <x-icon name="star" :size="20" class="{{ request()->routeIs('admin.feedback.*') ? 'text-[#1e6ffb]' : 'text-slate-400' }}" />
+                    <span>Masukan</span>
                 </a>
                 <a
                     href="{{ route('admin.settings.edit') }}"
@@ -214,7 +226,7 @@
                 </div>
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-extrabold text-slate-800 leading-tight">{{ auth()->user()->nama }}</p>
-                    <p class="text-[11px] font-semibold text-slate-400">Administrator</p>
+                    <p class="text-[11px] font-semibold text-slate-500">{{ $roleLabel }}</p>
                 </div>
             </div>
             <div class="flex items-center gap-1">
@@ -247,12 +259,10 @@
                 {{-- Logo & App Title (No toggle here - toggle is in the top bar) --}}
                 <div class="flex items-center gap-3 min-w-0" :class="sidebarCollapsed ? 'lg:justify-center' : ''">
                     <a href="{{ $homeUrl }}" class="flex items-center gap-3 min-w-0" :class="sidebarCollapsed ? 'lg:justify-center' : ''" :title="sidebarCollapsed ? @js($appSettings->site_name) : ''">
-                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 p-2 shadow-xs ring-1 ring-slate-200/70">
-                            <img src="{{ $appSettings->logoUrl() }}" alt="Logo {{ $appSettings->site_name }}" class="h-full w-full object-contain">
-                        </div>
+                        <x-brand-mark :settings="$appSettings" size="xl" :alt="'Logo '.$appSettings->site_name" />
                         <div x-show="!sidebarCollapsed" x-cloak class="min-w-0">
                             <span class="font-display text-xl font-extrabold tracking-tight text-slate-900 block leading-tight truncate">{{ $appSettings->site_name }}</span>
-                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">{{ $appSettings->organization_name ?: 'Panel Administrator' }}</span>
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block truncate">{{ $panelSubtitle }}</span>
                         </div>
                     </a>
                 </div>
@@ -298,12 +308,22 @@
                     </a>
                     <a
                         href="{{ route('admin.sessions.index') }}"
-                        class="flex items-center rounded-2xl text-sm font-bold transition {{ request()->routeIs('admin.sessions.*') ? 'bg-[#e6f0fd] text-[#1e6ffb] shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
+                        class="flex items-center rounded-2xl text-sm font-bold transition {{ request()->routeIs('admin.sessions.*', 'admin.reports.*') ? 'bg-[#e6f0fd] text-[#1e6ffb] shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
                         :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 lg:py-3.5' : 'px-4 py-3 gap-3.5'"
                         :title="sidebarCollapsed ? 'Sesi Ujian' : ''"
                     >
-                        <x-icon name="play" :size="20" class="{{ request()->routeIs('admin.sessions.*') ? 'text-[#1e6ffb]' : 'text-slate-400' }}" />
+                        <x-icon name="play" :size="20" class="{{ request()->routeIs('admin.sessions.*', 'admin.reports.*') ? 'text-[#1e6ffb]' : 'text-slate-400' }}" />
                         <span x-show="!sidebarCollapsed" x-cloak>Sesi Ujian</span>
+                    </a>
+                    <a
+                        href="{{ route('admin.feedback.index') }}"
+                        class="flex items-center rounded-2xl text-sm font-bold transition {{ request()->routeIs('admin.feedback.*') ? 'bg-[#e6f0fd] text-[#1e6ffb] shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
+                        :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 lg:py-3.5' : 'px-4 py-3 gap-3.5'"
+                        :title="sidebarCollapsed ? 'Masukan' : ''"
+                        @if (request()->routeIs('admin.feedback.*')) aria-current="page" @endif
+                    >
+                        <x-icon name="star" :size="20" class="{{ request()->routeIs('admin.feedback.*') ? 'text-[#1e6ffb]' : 'text-slate-400' }}" />
+                        <span x-show="!sidebarCollapsed" x-cloak>Masukan</span>
                     </a>
                     <a
                         href="{{ route('admin.settings.edit') }}"
@@ -447,7 +467,7 @@
                     </div>
                     <div x-show="!sidebarCollapsed" x-cloak class="min-w-0 flex-1">
                         <p class="truncate text-sm font-extrabold text-slate-800 leading-tight">{{ auth()->user()->nama }}</p>
-                        <p class="text-[11px] font-semibold text-slate-400">Administrator</p>
+                        <p class="text-[11px] font-semibold text-slate-500">{{ $roleLabel }}</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1" :class="sidebarCollapsed ? 'lg:flex-col' : ''">

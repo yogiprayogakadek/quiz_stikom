@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $judul }} | {{ $appSettings->site_name }}</title>
-    <link rel="icon" href="{{ $appSettings->logoUrl() }}">
+    <link rel="icon" href="{{ $appSettings->faviconUrl() }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <x-brand-style />
 </head>
@@ -54,13 +54,11 @@
         >
         <div>
             <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-                <a href="{{ route('peserta.dashboard') }}" class="flex items-center gap-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-100 p-2 shadow-xs ring-1 ring-slate-200/70">
-                        <img src="{{ $appSettings->logoUrl() }}" alt="Logo {{ $appSettings->site_name }}" class="h-full w-full object-contain">
-                    </div>
-                    <div>
-                        <span class="font-display text-lg font-extrabold tracking-tight text-slate-900 block leading-tight">{{ $appSettings->site_name }}</span>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">{{ $appSettings->organization_name ?: 'Portal Peserta' }}</span>
+                <a href="{{ route('peserta.dashboard') }}" class="flex items-center gap-3 min-w-0">
+                    <x-brand-mark :settings="$appSettings" size="lg" :alt="'Logo '.$appSettings->site_name" />
+                    <div class="min-w-0">
+                        <span class="font-display text-lg font-extrabold tracking-tight text-slate-900 block leading-tight truncate">{{ $appSettings->site_name }}</span>
+                        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block truncate">{{ $appSettings->organization_name ?: 'Portal Peserta' }}</span>
                     </div>
                 </a>
                 <button
@@ -114,7 +112,7 @@
                 </div>
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-extrabold text-slate-800 leading-tight">{{ auth()->user()->nama }}</p>
-                    <p class="text-[11px] font-semibold text-slate-400">Peserta</p>
+                    <p class="text-[11px] font-semibold text-slate-500">Peserta</p>
                 </div>
             </div>
             <div class="flex items-center gap-1">
@@ -145,12 +143,10 @@
                 {{-- Logo & App Title (No toggle here - toggle is in the top bar) --}}
                 <div class="flex items-center gap-3 min-w-0" :class="sidebarCollapsed ? 'lg:justify-center' : ''">
                     <a href="{{ route('peserta.dashboard') }}" class="flex items-center gap-3 min-w-0" :class="sidebarCollapsed ? 'lg:justify-center' : ''" :title="sidebarCollapsed ? @js($appSettings->site_name) : ''">
-                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 p-2 shadow-xs ring-1 ring-slate-200/70">
-                            <img src="{{ $appSettings->logoUrl() }}" alt="Logo {{ $appSettings->site_name }}" class="h-full w-full object-contain">
-                        </div>
+                        <x-brand-mark :settings="$appSettings" size="xl" :alt="'Logo '.$appSettings->site_name" />
                         <div x-show="!sidebarCollapsed" x-cloak class="min-w-0">
                             <span class="font-display text-xl font-extrabold tracking-tight text-slate-900 block leading-tight truncate">{{ $appSettings->site_name }}</span>
-                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">{{ $appSettings->organization_name ?: 'Portal Peserta' }}</span>
+                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block truncate">{{ $appSettings->organization_name ?: 'Portal Peserta' }}</span>
                         </div>
                     </a>
                 </div>
@@ -228,7 +224,7 @@
                     </div>
                     <div x-show="!sidebarCollapsed" x-cloak class="min-w-0 flex-1">
                         <p class="truncate text-sm font-extrabold text-slate-800 leading-tight">{{ auth()->user()->nama }}</p>
-                        <p class="text-[11px] font-semibold text-slate-400">Peserta</p>
+                        <p class="text-[11px] font-semibold text-slate-500">Peserta</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1" :class="sidebarCollapsed ? 'lg:flex-col' : ''">

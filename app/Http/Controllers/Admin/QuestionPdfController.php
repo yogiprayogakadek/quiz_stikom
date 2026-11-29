@@ -210,13 +210,6 @@ class QuestionPdfController extends Controller
             return 'data:'.$mime.';base64,'.base64_encode($bytes);
         }
 
-        $fallback = public_path('logo.png');
-        if (is_file($fallback)) {
-            $bytes = (string) file_get_contents($fallback);
-
-            return 'data:image/png;base64,'.base64_encode($bytes);
-        }
-
         return null;
     }
 }

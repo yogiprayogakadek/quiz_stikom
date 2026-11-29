@@ -38,6 +38,7 @@ class LoginController extends Controller
         }
 
         session()->forget('organization_id');
+        app()->forgetInstance('app.settings');
         app(OrganizationContext::class)->applyLocale();
 
         return view('auth.login', ['masterLogin' => true]);

@@ -10,7 +10,7 @@ class ExampleTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('Kuis kelas.')
+            ->assertSee('Ruang ujian terukur.')
             ->assertSee('Nama atau alamat')
             ->assertSee(route('register.organization'));
     }

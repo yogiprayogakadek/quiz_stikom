@@ -228,24 +228,6 @@
         border-color: var(--color-brand-bright);
     }
 
-    .login-illustration {
-        aspect-ratio: 540 / 650;
-        background-image: url('/images/login-illustration.png');
-        background-image: image-set(
-            url('/images/login-illustration.webp') type('image/webp'),
-            url('/images/login-illustration.png') type('image/png')
-        );
-        background-position: center;
-        background-repeat: no-repeat;
-        background-size: contain;
-    }
-
-    @media (max-height: 820px) and (min-width: 1024px) {
-        .login-illustration-frame {
-            max-width: 20rem;
-        }
-    }
-
     .question-text {
         font-family: var(--font-sans);
         font-size: 1.375rem;

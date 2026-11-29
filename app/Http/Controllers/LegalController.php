@@ -34,6 +34,9 @@ class LegalController extends Controller
             $customContent = $type === 'terms'
                 ? $settings->terms_content
                 : $settings->privacy_content;
+        } elseif (! auth()->check()) {
+            session()->forget('organization_id');
+            app()->forgetInstance('app.settings');
         }
 
         return view('legal.'.$type, [

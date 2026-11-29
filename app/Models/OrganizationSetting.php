@@ -53,10 +53,26 @@ class OrganizationSetting extends Model
     public static function effective(int $organizationId): self
     {
         $platform = AppSetting::current();
+        $organization = Organization::query()->find($organizationId);
         $setting = static::query()->where('organization_id', $organizationId)->first()
             ?? new static(['organization_id' => $organizationId]);
 
+        if ($organization !== null) {
+            if ($setting->getAttribute('site_name') === null) {
+                $setting->setAttribute('site_name', $organization->name);
+            }
+            if ($setting->getAttribute('organization_name') === null) {
+                $setting->setAttribute('organization_name', $organization->name);
+            }
+            if ($setting->getAttribute('login_title') === null) {
+                $setting->setAttribute('login_title', 'Masuk ke '.$organization->name);
+            }
+        }
+
         foreach (AppSetting::fields() as $field) {
+            if ($field === 'logo_path') {
+                continue;
+            }
             if ($setting->getAttribute($field) === null) {
                 $setting->setAttribute($field, $platform->getAttribute($field));
             }
@@ -70,8 +86,18 @@ class OrganizationSetting extends Model
         return $this->belongsTo(Organization::class);
     }
 
+    public function hasCustomLogo(): bool
+    {
+        return filled($this->logo_path);
+    }
+
     public function logoUrl(): string
     {
-        return $this->logo_path ? asset('storage/'.$this->logo_path) : asset('logo.png');
+        return $this->hasCustomLogo() ? asset('storage/'.$this->logo_path) : asset('favicon.svg');
+    }
+
+    public function faviconUrl(): string
+    {
+        return $this->logoUrl();
     }
 }

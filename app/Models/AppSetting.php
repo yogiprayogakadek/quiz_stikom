@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\Schema;
 
 class AppSetting extends Model
 {
+    public const DEFAULT_SITE_NAME = 'RuangKuis';
+
+    public const DEFAULT_SITE_TAGLINE = 'Platform kuis dan ujian terawasi untuk berbagai organisasi';
+
     public static function fields(): array
     {
         return [
@@ -95,13 +99,17 @@ class AppSetting extends Model
     public static function current(): self
     {
         $current = Schema::hasTable('app_settings') ? static::query()->find(1) : null;
+        $configuredName = trim((string) config('app.name', ''));
+        $defaultSiteName = ($configuredName !== '' && ! in_array($configuredName, ['Laravel', 'STIKOM Quiz'], true))
+            ? $configuredName
+            : self::DEFAULT_SITE_NAME;
 
         return $current ?? new static([
-            'site_name' => config('app.name', 'STIKOM Quiz'),
-            'site_tagline' => 'Kuis kelas yang cepat dan terpantau',
-            'primary_color' => '#2563eb',
+            'site_name' => $defaultSiteName,
+            'site_tagline' => self::DEFAULT_SITE_TAGLINE,
+            'primary_color' => '#0369a1',
             'login_title' => 'Masuk ke ruang kuis',
-            'login_description' => 'Gunakan akun yang diberikan oleh pengelola kelas.',
+            'login_description' => 'Gunakan akun yang diberikan oleh pengelola workspace.',
             'login_layout' => 'split',
             'locale' => config('app.locale', 'id'),
             'allow_pin_enrollment' => true,
@@ -119,8 +127,18 @@ class AppSetting extends Model
         ]);
     }
 
+    public function hasCustomLogo(): bool
+    {
+        return filled($this->logo_path);
+    }
+
     public function logoUrl(): string
     {
-        return $this->logo_path ? asset('storage/'.$this->logo_path) : asset('logo.png');
+        return $this->hasCustomLogo() ? asset('storage/'.$this->logo_path) : asset('favicon.svg');
+    }
+
+    public function faviconUrl(): string
+    {
+        return $this->logoUrl();
     }
 }
