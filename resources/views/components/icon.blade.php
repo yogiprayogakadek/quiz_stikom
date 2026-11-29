@@ -128,9 +128,17 @@
         @case('zap')
             <path d="M13 2 4 14h7l-2 8 11-12h-7Z" />
             @break
-        @case('flag')
-            <path d="M6 21V4" />
-            <path d="M6 5h10l-2 3.5L16 12H6" />
+        @case('maximize')
+            <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+            <path d="M16 3h3a2 2 0 0 1 2 2v3" />
+            <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+            @break
+        @case('grid')
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
             @break
         @case('printer')
             <path d="M6 9V2h12v7" />

@@ -373,6 +373,7 @@ class SessionController extends Controller
             'total_soal' => $attemptQuestions->count(),
             'nilaiAkhir' => QuizGrade::dipublikasikanUntukAttempt($attempt),
             'nilaiDitampilkan' => $nilaiDitampilkan,
+            'tampilkanFeedback' => $attempt->needsFeedbackPrompt() && ! session('feedback_ditunda'),
         ]);
     }
 

@@ -445,6 +445,10 @@
         }
     }
 
+    .tile.tile-with-action {
+        padding-right: 4.25rem;
+    }
+
     .tile:hover:not(:disabled) {
         border-color: var(--color-brand-bright);
         box-shadow: var(--shadow-lift-brand);
@@ -493,6 +497,10 @@
         font-weight: 700;
         color: var(--color-ink-muted);
         background-color: var(--color-page);
+    }
+
+    .tile-mark.tile-mark-multi {
+        border-radius: 10px;
     }
 
     .tile[aria-pressed='true'] .tile-mark {

@@ -89,6 +89,27 @@
             get belum() {
                 return this.questions.length - this.terjawab;
             },
+            get jumlahRagu() {
+                return this.questions.filter((soal) => Boolean(soal.ragu_ragu)).length;
+            },
+            get jumlahSebagian() {
+                return this.questions.filter((soal) => !soal.ragu_ragu && this.terjawabSebagian(soal)).length;
+            },
+            get indexBelumPertama() {
+                return this.questions.findIndex((soal) => !this.sudahDijawab(soal));
+            },
+            jumlahMultiDipilih(soal) {
+                return (this.jawabanMulti[soal?.id] ?? []).length;
+            },
+            lompatBelumLengkap() {
+                if (this.isolasiSoal) return;
+                const setelahIni = this.questions.findIndex((soal, idx) => idx > this.index && !this.sudahDijawab(soal));
+                const tujuan = setelahIni >= 0 ? setelahIni : this.indexBelumPertama;
+                if (tujuan >= 0) {
+                    this.pindah(tujuan);
+                    this.$refs.dialogPetaSoal?.close();
+                }
+            },
             get statusTeksAktif() {
                 if (this.current?.tipe !== 'essay' && this.current?.tipe !== 'isian_singkat') {
                     return '';
@@ -1789,25 +1810,28 @@
             if (blocked) mulaiToleransi();
         "
     >
-        <div class="exam-bar -mx-4 px-4 py-3 sm:-mx-6 sm:px-6">
-            <div class="mx-auto flex max-w-6xl flex-col gap-2">
+        <div class="exam-bar -mx-4 px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
+            <div class="mx-auto flex max-w-7xl flex-col gap-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-baseline gap-2">
-                        <p class="text-sm font-bold text-ink-muted">Soal</p>
-                        <p class="font-display text-2xl font-bold text-ink">
-                            <span x-text="isolasiSoal ? (current?.urutan ?? 1) : (index + 1)">1</span><span class="text-ink-muted"> / </span><span x-text="totalSoal"></span>
-                        </p>
-                        <template x-if="timerPerSoal && current?.berakhir_at">
-                            <span class="ml-2 rounded-xl border border-sun-deep/40 bg-sun-soft px-2.5 py-1 font-mono text-xs font-bold text-sun-deep">
-                                Soal ini: <span x-text="format(sisaSoal)">0:00</span>
-                            </span>
-                        </template>
+                    <div class="min-w-0">
+                        <p class="truncate text-xs font-bold text-ink-muted max-w-[15rem] sm:max-w-md">{{ $session->nama }} · {{ $session->quiz->judul }}</p>
+                        <div class="flex flex-wrap items-baseline gap-2">
+                            <p class="text-sm font-bold text-ink-muted">Soal</p>
+                            <p class="font-display text-2xl font-bold text-ink">
+                                <span x-text="isolasiSoal ? (current?.urutan ?? 1) : (index + 1)">1</span><span class="text-ink-muted"> / </span><span x-text="totalSoal"></span>
+                            </p>
+                            <template x-if="timerPerSoal && current?.berakhir_at">
+                                <span class="ml-1 rounded-xl border border-sun-deep/40 bg-sun-soft px-2.5 py-1 font-mono text-xs font-bold text-sun-deep">
+                                    Soal ini: <span x-text="format(sisaSoal)">0:00</span>
+                                </span>
+                            </template>
+                        </div>
                     </div>
 
-                    <div class="flex items-center gap-2">
-                        <div class="text-right">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="mr-1 text-right">
                             <div class="flex items-center justify-end gap-1.5">
-                                <span x-show="sisa <= 60 && sisa > 0" class="inline-flex h-2 w-2 rounded-full bg-rose-500 animate-pulse"></span>
+                                <span x-show="sisa <= 60 && sisa > 0" class="inline-flex h-2 w-2 rounded-full bg-rose-500 animate-pulse" aria-hidden="true"></span>
                                 <p class="text-xs font-bold text-ink-muted" x-text="sisa <= 60 && sisa > 0 ? 'Waktu Kritis' : 'Sisa waktu'">Sisa waktu</p>
                             </div>
                             <p
@@ -1820,13 +1844,28 @@
                                 x-text="format(sisa)"
                             >0:00</p>
                         </div>
-                        <button type="button" class="btn btn-secondary px-3" x-on:click="masukLayarPenuh()" x-bind:disabled="isFullscreen" aria-label="Masuk layar penuh">
-                            <x-icon name="eye" :size="20" />
+                        <button
+                            type="button"
+                            class="btn btn-secondary min-h-11 min-w-11 px-3"
+                            x-on:click="masukLayarPenuh()"
+                            x-bind:disabled="isFullscreen"
+                            aria-label="Masuk layar penuh"
+                            title="Masuk layar penuh"
+                        >
+                            <x-icon name="maximize" :size="20" />
                         </button>
                         <x-exam-tools :tools="$session->examTools()" />
                         <button
                             type="button"
-                            class="btn btn-primary"
+                            class="hidden sm:inline-flex btn btn-secondary min-h-11 px-3 text-sm"
+                            x-on:click="$refs.dialogPintasan?.showModal()"
+                        >
+                            <span>Pintasan (?)</span>
+                        </button>
+                        <span class="hidden sm:block h-7 w-px bg-outline mx-1" aria-hidden="true"></span>
+                        <button
+                            type="button"
+                            class="btn btn-primary min-h-11"
                             x-ref="tombolSelesai"
                             x-on:click="akhiri(false)"
                             x-bind:disabled="mengumpulkan || berhenti"
@@ -1850,8 +1889,11 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <span class="font-bold text-ink-muted"><span x-text="terjawab"></span> dari <span x-text="questions.length"></span> soal lengkap</span>
+                        <template x-if="jumlahRagu > 0">
+                            <span class="pill pill-coral text-xs" x-text="jumlahRagu + ' ragu-ragu'"></span>
+                        </template>
                         <template x-if="!isOnline">
                             <span class="pill pill-coral text-xs">Offline</span>
                         </template>
@@ -1872,94 +1914,95 @@
             </div>
         </div>
 
-        <div x-show="peringatan" x-cloak class="alert alert-warning flex items-start justify-between gap-3">
-            <p x-text="peringatan"></p>
-            <button type="button" class="font-bold underline" x-on:click="peringatan = ''">Tutup</button>
-        </div>
-
-        <div x-show="pesan" x-cloak class="alert alert-error" role="alert">
-            <p x-text="pesan"></p>
-        </div>
-
-        <template x-if="current">
-            <section x-ref="kartuSoal" class="card relative overflow-hidden scroll-mt-32" aria-labelledby="teks-soal" data-protected-question>
-                @if ($session->watermark_layar)
-                    <div aria-hidden="true" class="pointer-events-none select-none absolute inset-0 flex flex-wrap items-center justify-around gap-8 overflow-hidden p-6 opacity-[0.055]">
-                        @for ($wm = 0; $wm < 6; $wm++)
-                            <span class="-rotate-12 font-mono text-sm font-extrabold uppercase tracking-widest text-ink">
-                                {{ auth()->user()->nama }} · {{ auth()->user()->username }}
-                            </span>
-                        @endfor
-                    </div>
-                @endif
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <span class="pill pill-brand" x-text="current.tipe === 'essay' ? 'Essay · maks ' + current.bobot : (current.label_tipe || 'Pilihan ganda')"></span>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" class="btn btn-ghost min-h-11 px-3 text-sm" x-on:click="$refs.dialogPintasan?.showModal()">
-                            <span>Pintasan (?)</span>
-                        </button>
-                        <button type="button" class="btn btn-ghost min-h-11 px-3" x-on:click="masukLayarPenuh()" x-bind:disabled="isFullscreen">
-                            <x-icon name="eye" :size="20" />
-                            <span class="hidden sm:inline">Layar penuh</span>
-                        </button>
-                    </div>
+        <div
+            data-exam-workspace
+            class="mx-auto w-full pb-24 lg:pb-0"
+            x-bind:class="isolasiSoal ? 'max-w-4xl space-y-5' : 'max-w-7xl grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem] lg:items-start'"
+        >
+            <div class="min-w-0 space-y-5">
+                <div x-show="peringatan" x-cloak class="alert alert-warning flex items-start justify-between gap-3">
+                    <p x-text="peringatan"></p>
+                    <button type="button" class="font-bold underline" x-on:click="peringatan = ''">Tutup</button>
                 </div>
 
-                <div class="mt-4 flex flex-wrap items-center gap-2">
-                    <button
-                        type="button"
-                        class="btn btn-ghost px-3"
-                        x-bind:class="current.ragu_ragu ? 'bg-coral-soft text-coral-deep' : ''"
-                        x-bind:aria-pressed="current.ragu_ragu ? 'true' : 'false'"
-                        x-on:click="toggleRagu(current)"
-                    >
-                        <x-icon name="flag" :size="18" />
-                        <span x-text="current.ragu_ragu ? 'Ragu-ragu ditandai' : 'Tandai ragu-ragu'"></span>
-                    </button>
-                    <button
-                        type="button"
-                        class="btn btn-ghost px-3"
-                        x-bind:class="current.highlight_soal ? 'bg-sun-soft text-sun-deep' : ''"
-                        x-bind:aria-pressed="current.highlight_soal ? 'true' : 'false'"
-                        x-on:click="toggleHighlightSoal(current)"
-                    >
-                        <x-icon name="highlight" :size="18" />
-                        <span x-text="current.highlight_soal ? 'Sorotan aktif' : 'Sorot soal'"></span>
-                    </button>
+                <div x-show="pesan" x-cloak class="alert alert-error" role="alert">
+                    <p x-text="pesan"></p>
                 </div>
 
-                <template x-if="pisahKonteksSoal && current.has_context_blocks">
-                    <div role="tablist" aria-label="Tampilan data soal dan jawaban" class="mt-4 inline-flex flex-wrap gap-2 rounded-2xl border border-outline bg-surface p-1.5">
-                        <button
-                            type="button"
-                            role="tab"
-                            :aria-selected="tabKonteks === 'stimulus'"
-                            @click="tabKonteks = 'stimulus'"
-                            class="min-h-11 rounded-xl px-4 py-2 text-sm font-bold transition"
-                            :class="tabKonteks === 'stimulus' ? 'bg-brand-deep text-white' : 'text-ink-muted hover:text-ink'"
-                        >
-                            1. Lihat Data / Gambar Soal
-                        </button>
-                        <button
-                            type="button"
-                            role="tab"
-                            :aria-selected="tabKonteks === 'jawab'"
-                            @click="tabKonteks = 'jawab'"
-                            class="min-h-11 rounded-xl px-4 py-2 text-sm font-bold transition"
-                            :class="tabKonteks === 'jawab' ? 'bg-brand-deep text-white' : 'text-ink-muted hover:text-ink'"
-                        >
-                            2. Pertanyaan &amp; Jawaban
-                        </button>
-                    </div>
-                </template>
+                <template x-if="current">
+                    <section x-ref="kartuSoal" class="card relative overflow-hidden scroll-mt-32" aria-labelledby="teks-soal" data-protected-question>
+                        @if ($session->watermark_layar)
+                            <div aria-hidden="true" class="pointer-events-none select-none absolute inset-0 flex flex-wrap items-center justify-around gap-8 overflow-hidden p-6 opacity-[0.055]">
+                                @for ($wm = 0; $wm < 6; $wm++)
+                                    <span class="-rotate-12 font-mono text-sm font-extrabold uppercase tracking-widest text-ink">
+                                        {{ auth()->user()->nama }} · {{ auth()->user()->username }}
+                                    </span>
+                                @endfor
+                            </div>
+                        @endif
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-outline pb-4">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="pill pill-brand" x-text="current.tipe === 'essay' ? 'Essay · maks ' + current.bobot + ' poin' : (current.label_tipe || 'Pilihan ganda') + (current.bobot ? ' · ' + current.bobot + ' poin' : '')"></span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button
+                                    type="button"
+                                    class="btn btn-ghost min-h-11 px-3 text-sm"
+                                    x-bind:class="current.ragu_ragu ? 'bg-coral-soft text-coral-deep ring-1 ring-coral-deep/30' : ''"
+                                    x-bind:aria-pressed="current.ragu_ragu ? 'true' : 'false'"
+                                    x-on:click="toggleRagu(current)"
+                                >
+                                    <x-icon name="flag" :size="18" />
+                                    <span x-text="current.ragu_ragu ? 'Ragu-ragu ditandai' : 'Tandai ragu-ragu'"></span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn btn-ghost min-h-11 px-3 text-sm"
+                                    x-bind:class="current.highlight_soal ? 'bg-sun-soft text-sun-deep ring-1 ring-sun-deep/30' : ''"
+                                    x-bind:aria-pressed="current.highlight_soal ? 'true' : 'false'"
+                                    x-on:click="toggleHighlightSoal(current)"
+                                >
+                                    <x-icon name="highlight" :size="18" />
+                                    <span x-text="current.highlight_soal ? 'Sorotan aktif' : 'Sorot soal'"></span>
+                                </button>
+                                <button type="button" class="sm:hidden btn btn-ghost min-h-11 px-3 text-sm" x-on:click="$refs.dialogPintasan?.showModal()">
+                                    <span>Pintasan (?)</span>
+                                </button>
+                            </div>
+                        </div>
 
-                <h2
-                    id="teks-soal"
-                    x-show="!pisahKonteksSoal || !current.has_context_blocks || tabKonteks === 'jawab'"
-                    class="question-text mt-4 whitespace-pre-line"
-                    x-bind:class="current.highlight_soal ? 'bg-sun-soft' : ''"
-                    x-text="current.teks"
-                ></h2>
+                        <template x-if="pisahKonteksSoal && current.has_context_blocks">
+                            <div role="tablist" aria-label="Tampilan data soal dan jawaban" class="mt-4 inline-flex flex-wrap gap-2 rounded-2xl border border-outline bg-surface p-1.5">
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    :aria-selected="tabKonteks === 'stimulus'"
+                                    @click="tabKonteks = 'stimulus'"
+                                    class="min-h-11 rounded-xl px-4 py-2 text-sm font-bold transition"
+                                    :class="tabKonteks === 'stimulus' ? 'bg-brand-deep text-white' : 'text-ink-muted hover:text-ink'"
+                                >
+                                    1. Lihat Data / Gambar Soal
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    :aria-selected="tabKonteks === 'jawab'"
+                                    @click="tabKonteks = 'jawab'"
+                                    class="min-h-11 rounded-xl px-4 py-2 text-sm font-bold transition"
+                                    :class="tabKonteks === 'jawab' ? 'bg-brand-deep text-white' : 'text-ink-muted hover:text-ink'"
+                                >
+                                    2. Pertanyaan &amp; Jawaban
+                                </button>
+                            </div>
+                        </template>
+
+                        <h2
+                            id="teks-soal"
+                            x-show="!pisahKonteksSoal || !current.has_context_blocks || tabKonteks === 'jawab'"
+                            class="question-text mt-5 max-w-[72ch] whitespace-pre-line"
+                            x-bind:class="current.highlight_soal ? 'bg-sun-soft rounded-xl px-3 py-2 -mx-3' : ''"
+                            x-text="current.teks"
+                        ></h2>
 
                 <div
                     x-show="current.content_html && (!pisahKonteksSoal || !current.has_context_blocks || tabKonteks === 'stimulus')"
@@ -2152,20 +2195,27 @@
 
                 <template x-if="current.tipe === 'pilihan_majemuk'">
                     <div class="mt-5 space-y-3" role="group" aria-labelledby="teks-soal">
-                        <p class="text-base text-ink-muted">Pilih semua jawaban yang benar (bisa lebih dari satu). Perubahan langsung tersimpan.</p>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-base text-ink-muted">Pilih semua jawaban yang benar (kotak centang, bisa lebih dari satu).</p>
+                            <span
+                                class="pill text-xs font-bold"
+                                x-bind:class="jumlahMultiDipilih(current) > 0 ? 'pill-brand' : 'pill-neutral'"
+                                x-text="jumlahMultiDipilih(current) + ' opsi dipilih'"
+                            ></span>
+                        </div>
                         <template x-for="(opsi, opsiIndex) in current.opsi" :key="opsi.id">
                             <div class="relative">
                                 <button
                                     type="button"
                                     role="checkbox"
-                                    class="tile w-full pr-12"
+                                    class="tile tile-with-action w-full"
                                     x-bind:class="opsiDisorot(current, opsi.id) ? 'ring-2 ring-sun bg-sun-soft' : ''"
                                     x-bind:aria-checked="opsiMultiDipilih(current, opsi.id) ? 'true' : 'false'"
                                     x-bind:aria-pressed="opsiMultiDipilih(current, opsi.id) ? 'true' : 'false'"
                                     x-bind:disabled="menyimpan"
                                     x-on:click="toggleMulti(current, opsi)"
                                 >
-                                    <span class="tile-mark" x-text="String.fromCharCode(65 + opsiIndex)"></span>
+                                    <span class="tile-mark tile-mark-multi" x-text="String.fromCharCode(65 + opsiIndex)"></span>
                                     <span class="tile-text" x-text="opsi.teks"></span>
                                     <span class="tile-check" aria-hidden="true">
                                         <x-icon name="check" :size="20" />
@@ -2189,12 +2239,12 @@
 
                 <template x-if="current.tipe === 'pilihan_ganda'">
                     <div class="mt-5 space-y-3" role="group" aria-labelledby="teks-soal">
-                        <p class="text-base text-ink-muted">Pilih satu jawaban. Jawaban tersimpan saat diklik.</p>
+                        <p class="text-base text-ink-muted">Pilih satu jawaban. Jawaban tersimpan otomatis saat diklik.</p>
                         <template x-for="(opsi, opsiIndex) in current.opsi" :key="opsi.id">
                             <div class="relative">
                                 <button
                                     type="button"
-                                    class="tile w-full pr-12"
+                                    class="tile tile-with-action w-full"
                                     x-bind:class="opsiDisorot(current, opsi.id) ? 'ring-2 ring-sun bg-sun-soft' : ''"
                                     x-bind:aria-pressed="jawaban[current.id] === opsi.id ? 'true' : 'false'"
                                     x-bind:disabled="menyimpan"
@@ -2222,9 +2272,9 @@
                     </div>
                 </template>
 
-                <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div class="mt-6 border-t border-outline pt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <template x-if="!isolasiSoal">
-                        <div class="flex gap-2">
+                        <div class="hidden lg:flex flex-wrap items-center gap-2">
                             <button type="button" class="btn btn-secondary min-h-11" x-on:click="pindah(index - 1)" x-bind:disabled="index === 0">
                                 <x-icon name="arrow-left" :size="20" />
                                 <span>Sebelumnya</span>
@@ -2246,11 +2296,222 @@
                             </button>
                         </div>
                     </template>
-                    <p class="text-base text-ink-muted" x-text="isolasiSoal ? 'Soal yang sudah dilewati terkunci dan tidak dapat dibuka kembali.' : 'Jawaban bisa diubah sampai waktu habis.'"></p>
+                    <p class="text-sm text-ink-muted" x-text="isolasiSoal ? 'Soal yang sudah dilewati terkunci dan tidak dapat dibuka kembali.' : 'Jawaban tersimpan otomatis dan masih dapat diubah sampai waktu habis.'"></p>
                 </div>
                 </div>
-            </section>
+                    </section>
+                </template>
+
+                <p class="text-sm text-ink-muted">
+                    Menutup jendela tidak menghentikan waktu. Attempt tetap berjalan sampai batas waktu server.
+                </p>
+            </div>
+
+            <aside x-show="!isolasiSoal" class="hidden lg:block lg:sticky lg:top-28" aria-labelledby="navigasi-soal">
+                <section class="card p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 id="navigasi-soal" class="text-lg font-bold text-ink">Lembar Jawaban</h2>
+                        <span class="font-mono text-xs font-bold text-ink-muted"><span x-text="terjawab"></span> / <span x-text="questions.length"></span> lengkap</span>
+                    </div>
+
+                    <dl class="grid grid-cols-3 gap-2 text-center">
+                        <div class="rounded-xl border border-leaf/40 bg-leaf-soft px-2 py-2">
+                            <dt class="text-[11px] font-bold text-leaf-deep">Lengkap</dt>
+                            <dd class="font-mono text-base font-bold text-leaf-deep" x-text="terjawab"></dd>
+                        </div>
+                        <div class="rounded-xl border border-coral-deep/30 bg-coral-soft px-2 py-2">
+                            <dt class="text-[11px] font-bold text-coral-deep">Ragu</dt>
+                            <dd class="font-mono text-base font-bold text-coral-deep" x-text="jumlahRagu"></dd>
+                        </div>
+                        <div class="rounded-xl border border-outline bg-surface px-2 py-2">
+                            <dt class="text-[11px] font-bold text-ink-muted">Belum</dt>
+                            <dd class="font-mono text-base font-bold text-ink" x-text="belum"></dd>
+                        </div>
+                    </dl>
+
+                    <template x-if="belum > 0">
+                        <button
+                            type="button"
+                            class="btn btn-secondary min-h-11 w-full text-sm"
+                            x-on:click="lompatBelumLengkap()"
+                        >
+                            <span>Lompat ke soal belum lengkap</span>
+                        </button>
+                    </template>
+
+                    <div class="max-h-[46vh] overflow-y-auto pr-1 grid grid-cols-5 gap-2">
+                        <template x-for="(soal, nomor) in questions" :key="soal.id">
+                            <button
+                                type="button"
+                                class="relative flex min-h-11 min-w-11 items-center justify-center rounded-xl border-2 font-mono text-sm font-bold transition"
+                                x-bind:class="nomor === index
+                                    ? (soal.ragu_ragu ? 'border-coral-deep bg-coral-soft text-coral-deep ring-2 ring-brand' : 'border-brand-deep bg-brand-deep text-white')
+                                    : (soal.ragu_ragu
+                                        ? 'border-coral-deep bg-coral-soft text-coral-deep'
+                                        : (sudahDijawab(soal)
+                                            ? 'border-leaf bg-leaf-soft text-leaf-deep'
+                                            : (terjawabSebagian(soal)
+                                                ? 'border-dashed border-sun-deep bg-sun-soft text-sun-deep'
+                                                : 'border-outline bg-page text-ink-muted hover:border-brand-bright')))"
+                                x-bind:aria-current="nomor === index ? 'step' : 'false'"
+                                x-bind:aria-label="'Soal ' + (nomor + 1) + (soal.ragu_ragu ? ', ditandai ragu-ragu' : (sudahDijawab(soal) ? ', sudah dijawab lengkap' : (terjawabSebagian(soal) ? ', sebagian dijawab' : ', belum dijawab')))"
+                                x-on:click="pindah(nomor)"
+                            >
+                                <span x-text="nomor + 1"></span>
+                                <span
+                                    x-show="soal.ragu_ragu"
+                                    class="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-coral-deep font-sans text-[10px] font-extrabold text-white"
+                                    aria-hidden="true"
+                                >!</span>
+                            </button>
+                        </template>
+                    </div>
+
+                    <ul class="space-y-1.5 border-t border-outline pt-3 text-xs text-ink-muted">
+                        <li class="flex items-center gap-2">
+                            <span class="h-3.5 w-3.5 flex-none rounded border-2 border-leaf bg-leaf-soft" aria-hidden="true"></span>
+                            <span>Hijau penuh: soal terjawab lengkap</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="h-3.5 w-3.5 flex-none rounded border-2 border-dashed border-sun-deep bg-sun-soft" aria-hidden="true"></span>
+                            <span>Garis putus: essay sebagian terisi</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="flex h-3.5 w-3.5 flex-none items-center justify-center rounded-full bg-coral-deep text-[9px] font-extrabold text-white" aria-hidden="true">!</span>
+                            <span>Tanda seru: soal ditandai ragu-ragu</span>
+                        </li>
+                    </ul>
+
+                    <button
+                        type="button"
+                        class="btn btn-primary min-h-11 w-full"
+                        x-on:click="akhiri(false)"
+                        x-bind:disabled="mengumpulkan || berhenti"
+                    >
+                        <span x-text="mengumpulkan ? 'Mengumpulkan...' : 'Selesai & Kumpulkan'">Selesai &amp; Kumpulkan</span>
+                    </button>
+                </section>
+            </aside>
+        </div>
+
+        <template x-if="!isolasiSoal">
+            <div class="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-outline bg-page/95 px-4 py-2.5 backdrop-blur-xs">
+                <div class="mx-auto flex max-w-2xl items-center justify-between gap-2">
+                    <button
+                        type="button"
+                        class="btn btn-secondary min-h-11 px-3 text-sm"
+                        x-on:click="pindah(index - 1)"
+                        x-bind:disabled="index === 0"
+                        aria-label="Soal sebelumnya"
+                    >
+                        <x-icon name="arrow-left" :size="18" />
+                        <span class="hidden sm:inline">Sebelumnya</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-secondary min-h-11 flex-1 px-3 text-sm"
+                        x-on:click="$refs.dialogPetaSoal?.showModal()"
+                    >
+                        <x-icon name="grid" :size="18" />
+                        <span>Peta Soal (<span x-text="terjawab"></span>/<span x-text="questions.length"></span>)</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-secondary min-h-11 px-3 text-sm"
+                        x-on:click="pindah(index + 1)"
+                        x-bind:disabled="index === questions.length - 1"
+                    >
+                        <span>Berikutnya</span>
+                    </button>
+                </div>
+            </div>
         </template>
+
+        <dialog
+            x-ref="dialogPetaSoal"
+            class="m-auto w-[min(calc(100vw-1.5rem),28rem)] rounded-2xl border border-outline bg-page p-5 text-ink shadow-xl backdrop:bg-ink/60"
+            aria-label="Peta nomor soal"
+        >
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-bold text-ink">Peta Lembar Jawaban</h2>
+                    <p class="mt-0.5 text-xs text-ink-muted"><span x-text="terjawab"></span> dari <span x-text="questions.length"></span> soal lengkap</p>
+                </div>
+                <button
+                    type="button"
+                    class="btn btn-ghost min-h-11 min-w-11 px-3"
+                    aria-label="Tutup peta soal"
+                    x-on:click="$refs.dialogPetaSoal.close()"
+                >
+                    <x-icon name="x" :size="18" />
+                </button>
+            </div>
+
+            <dl class="mt-4 grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-xl border border-leaf/40 bg-leaf-soft px-2 py-2">
+                    <dt class="text-[11px] font-bold text-leaf-deep">Lengkap</dt>
+                    <dd class="font-mono text-base font-bold text-leaf-deep" x-text="terjawab"></dd>
+                </div>
+                <div class="rounded-xl border border-coral-deep/30 bg-coral-soft px-2 py-2">
+                    <dt class="text-[11px] font-bold text-coral-deep">Ragu</dt>
+                    <dd class="font-mono text-base font-bold text-coral-deep" x-text="jumlahRagu"></dd>
+                </div>
+                <div class="rounded-xl border border-outline bg-surface px-2 py-2">
+                    <dt class="text-[11px] font-bold text-ink-muted">Belum</dt>
+                    <dd class="font-mono text-base font-bold text-ink" x-text="belum"></dd>
+                </div>
+            </dl>
+
+            <template x-if="belum > 0">
+                <button
+                    type="button"
+                    class="mt-3 btn btn-secondary min-h-11 w-full text-sm"
+                    x-on:click="lompatBelumLengkap()"
+                >
+                    <span>Lompat ke soal belum lengkap</span>
+                </button>
+            </template>
+
+            <div class="mt-4 max-h-[50vh] overflow-y-auto pr-1 grid grid-cols-5 sm:grid-cols-6 gap-2">
+                <template x-for="(soal, nomor) in questions" :key="'mob-' + soal.id">
+                    <button
+                        type="button"
+                        class="relative flex min-h-11 min-w-11 items-center justify-center rounded-xl border-2 font-mono text-sm font-bold transition"
+                        x-bind:class="nomor === index
+                            ? (soal.ragu_ragu ? 'border-coral-deep bg-coral-soft text-coral-deep ring-2 ring-brand' : 'border-brand-deep bg-brand-deep text-white')
+                            : (soal.ragu_ragu
+                                ? 'border-coral-deep bg-coral-soft text-coral-deep'
+                                : (sudahDijawab(soal)
+                                    ? 'border-leaf bg-leaf-soft text-leaf-deep'
+                                    : (terjawabSebagian(soal)
+                                        ? 'border-dashed border-sun-deep bg-sun-soft text-sun-deep'
+                                        : 'border-outline bg-page text-ink-muted')))"
+                        x-bind:aria-current="nomor === index ? 'step' : 'false'"
+                        x-bind:aria-label="'Soal ' + (nomor + 1) + (soal.ragu_ragu ? ', ditandai ragu-ragu' : (sudahDijawab(soal) ? ', sudah dijawab lengkap' : (terjawabSebagian(soal) ? ', sebagian dijawab' : ', belum dijawab')))"
+                        x-on:click="pindah(nomor); $refs.dialogPetaSoal.close()"
+                    >
+                        <span x-text="nomor + 1"></span>
+                        <span
+                            x-show="soal.ragu_ragu"
+                            class="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-coral-deep font-sans text-[10px] font-extrabold text-white"
+                            aria-hidden="true"
+                        >!</span>
+                    </button>
+                </template>
+            </div>
+
+            <div class="mt-4 flex gap-2 border-t border-outline pt-4">
+                <button type="button" class="btn btn-secondary min-h-11 flex-1" x-on:click="$refs.dialogPetaSoal.close()">Tutup</button>
+                <button
+                    type="button"
+                    class="btn btn-primary min-h-11 flex-1"
+                    x-on:click="$refs.dialogPetaSoal.close(); akhiri(false)"
+                    x-bind:disabled="mengumpulkan || berhenti"
+                >
+                    <span>Selesai</span>
+                </button>
+            </div>
+        </dialog>
 
         <div
             x-show="konfirmasiLanjutKosong"
@@ -2272,24 +2533,6 @@
                 </div>
             </div>
         </div>
-
-        <section x-show="!isolasiSoal" class="card" aria-labelledby="navigasi-soal">
-            <h2 id="navigasi-soal" class="text-xl">Navigasi soal</h2>
-            <div class="mt-3 grid grid-cols-6 gap-2 sm:grid-cols-10">
-                <template x-for="(soal, nomor) in questions" :key="soal.id">
-                    <button
-                        type="button"
-                        class="flex h-12 items-center justify-center rounded-xl border-2 font-mono text-base font-bold"
-                        x-bind:class="nomor === index ? (soal.ragu_ragu ? 'border-coral-deep bg-coral-soft text-coral-deep ring-2 ring-brand' : 'border-brand-deep bg-brand-deep text-white') : (soal.ragu_ragu ? 'border-coral-deep bg-coral-soft text-coral-deep' : (sudahDijawab(soal) ? 'border-leaf bg-leaf-soft text-leaf-deep' : (terjawabSebagian(soal) ? 'border-sun-deep bg-sun-soft text-sun-deep' : 'border-outline bg-page text-ink-muted')))"
-                        x-bind:aria-current="nomor === index ? 'true' : 'false'"
-                        x-bind:aria-label="'Soal ' + (nomor + 1) + (soal.ragu_ragu ? ', ditandai ragu-ragu' : (sudahDijawab(soal) ? ', sudah dijawab lengkap' : (terjawabSebagian(soal) ? ', sebagian dijawab' : ', belum dijawab')))"
-                        x-on:click="pindah(nomor)"
-                        x-text="nomor + 1"
-                    ></button>
-                </template>
-            </div>
-            <p class="mt-3 text-base text-ink-muted">Kotak hijau berarti semua bagian sudah dijawab. Kotak kuning berarti baru sebagian bagian essay dijawab. Kotak merah berarti soal ditandai ragu-ragu.</p>
-        </section>
 
         <form
             id="form-selesai"
@@ -2354,7 +2597,7 @@
         >
             <div class="card w-full max-w-lg border-2 border-brand bg-page p-6 text-center shadow-2xl sm:p-8 space-y-5">
                 <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-soft text-brand-deep">
-                    <x-icon name="eye" :size="32" />
+                    <x-icon name="maximize" :size="32" />
                 </div>
                 <h2 class="text-2xl font-bold text-ink sm:text-3xl">Mode Layar Penuh Wajib</h2>
                 <p class="text-base leading-relaxed text-ink-muted">
@@ -2531,9 +2774,5 @@
                 <button type="button" class="btn btn-primary min-h-11" x-on:click="$refs.dialogPintasan.close()">Mengerti</button>
             </div>
         </dialog>
-
-        <p class="text-base text-ink-muted">
-            Menutup jendela tidak menghentikan waktu. Attempt tetap berjalan sampai batas waktu server.
-        </p>
     </div>
 </x-layouts.peserta>

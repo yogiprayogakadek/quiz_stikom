@@ -846,9 +846,15 @@
                                         <span class="text-xs font-semibold text-ink-muted">Kemiripan jawaban:</span>
                                         @if ($simScore !== null)
                                             @if ($simScore >= 80)
-                                                <span class="pill pill-coral font-bold text-xs">⚠️ {{ $simScore }}% mirip {{ $topMatch['student_name'] ?? 'peserta lain' }}</span>
+                                                <span class="pill pill-coral font-bold text-xs">
+                                                    <x-icon name="alert" :size="13" />
+                                                    <span>{{ $simScore }}% mirip {{ $topMatch['student_name'] ?? 'peserta lain' }}</span>
+                                                </span>
                                             @elseif ($simScore >= 50)
-                                                <span class="pill pill-sun font-bold text-xs">⚠️ {{ $simScore }}% mirip {{ $topMatch['student_name'] ?? 'peserta lain' }}</span>
+                                                <span class="pill pill-sun font-bold text-xs">
+                                                    <x-icon name="alert" :size="13" />
+                                                    <span>{{ $simScore }}% mirip {{ $topMatch['student_name'] ?? 'peserta lain' }}</span>
+                                                </span>
                                             @else
                                                 <span class="pill pill-leaf text-xs">{{ $simScore }}% mirip (aman)</span>
                                             @endif
@@ -877,11 +883,11 @@
                                             @if ($aktifEssay['ai_generated_at'])
                                                 @php $aiScore = $aktifEssay['ai_generated_score']; @endphp
                                                 @if ($aiScore >= 80)
-                                                    <span class="pill pill-coral font-bold text-xs">🤖 {{ $aiScore }}% AI</span>
+                                                    <span class="pill pill-coral font-bold text-xs">Indikasi AI {{ $aiScore }}%</span>
                                                 @elseif ($aiScore >= 50)
-                                                    <span class="pill pill-sun font-bold text-xs">🤖 {{ $aiScore }}% AI</span>
+                                                    <span class="pill pill-sun font-bold text-xs">Indikasi AI {{ $aiScore }}%</span>
                                                 @else
-                                                    <span class="pill pill-leaf text-xs">🤖 {{ $aiScore }}% AI (kemungkinan manusia)</span>
+                                                    <span class="pill pill-leaf text-xs">{{ $aiScore }}% AI (kemungkinan manusia)</span>
                                                 @endif
                                             @else
                                                 <span class="pill pill-neutral text-xs">Belum diaudit</span>
@@ -1211,7 +1217,7 @@
                             <tr>
                                 <td class="font-mono">{{ $baris['urutan'] }}</td>
                                 <td>
-                                    <p class="font-bold text-ink">{{ \Illuminate\Support\Str::limit($baris['teks'], 140) }}</p>
+                                    <p class="max-w-[68ch] whitespace-pre-line font-bold text-ink">{{ $baris['teks'] }}</p>
                                     {!! $baris['content_html'] ?? '' !!}
                                     <p class="mt-1 text-sm text-ink-muted">
                                         {{ $baris['label_tipe'] ?? ($baris['tipe'] === 'essay' ? 'Essay' : 'Pilihan ganda') }} · Bobot {{ $baris['bobot'] }}
@@ -1260,13 +1266,14 @@
                                         @endif
                                         @if (($baris['similarity_score'] ?? null) !== null && $baris['similarity_score'] >= 50)
                                             @php $bm = $baris['similarity_data'][0] ?? null; @endphp
-                                            <span class="pill {{ $baris['similarity_score'] >= 80 ? 'pill-coral' : 'pill-sun' }} text-xs mt-1 block w-fit font-bold">
-                                                ⚠️ {{ $baris['similarity_score'] }}% mirip {{ $bm['student_name'] ?? '' }}
+                                            <span class="pill {{ $baris['similarity_score'] >= 80 ? 'pill-coral' : 'pill-sun' }} text-xs mt-1 inline-flex w-fit items-center gap-1 font-bold">
+                                                <x-icon name="alert" :size="12" />
+                                                <span>{{ $baris['similarity_score'] }}% mirip {{ $bm['student_name'] ?? '' }}</span>
                                             </span>
                                         @endif
                                         @if ($baris['ai_generated_at'] ?? false)
-                                            <span class="pill {{ $baris['ai_generated_score'] >= 80 ? 'pill-coral' : ($baris['ai_generated_score'] >= 50 ? 'pill-sun' : 'pill-leaf') }} text-xs mt-1 block w-fit">
-                                                🤖 {{ $baris['ai_generated_score'] }}% AI
+                                            <span class="pill {{ $baris['ai_generated_score'] >= 80 ? 'pill-coral' : ($baris['ai_generated_score'] >= 50 ? 'pill-sun' : 'pill-leaf') }} text-xs mt-1 block w-fit font-semibold">
+                                                {{ $baris['ai_generated_score'] }}% AI
                                             </span>
                                         @endif
                                     @elseif ($baris['benar'])

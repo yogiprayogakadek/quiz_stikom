@@ -638,33 +638,33 @@
         "
     >
         @if ($session->examTools() !== [])
-            <div class="flex justify-end">
+            <div class="mx-auto flex max-w-4xl justify-end">
                 <x-exam-tools :tools="$session->examTools()" />
             </div>
         @endif
 
-        <div x-show="error" x-cloak class="alert alert-error flex items-center justify-between gap-3" role="alert">
+        <div x-show="error" x-cloak class="mx-auto max-w-4xl alert alert-error flex items-center justify-between gap-3" role="alert">
             <p x-text="error"></p>
-            <button type="button" class="btn btn-secondary" x-on:click="muat()">Coba lagi</button>
+            <button type="button" class="btn btn-secondary min-h-11" x-on:click="muat()">Coba lagi</button>
         </div>
 
-        <div x-show="peringatan" x-cloak class="alert alert-warning flex items-start justify-between gap-3">
+        <div x-show="peringatan" x-cloak class="mx-auto max-w-4xl alert alert-warning flex items-start justify-between gap-3">
             <p x-text="peringatan"></p>
             <button type="button" class="font-bold underline" x-on:click="peringatan = ''">Tutup</button>
         </div>
 
-        <div x-show="pesan" x-cloak class="alert alert-error" role="alert">
+        <div x-show="pesan" x-cloak class="mx-auto max-w-4xl alert alert-error" role="alert">
             <p x-text="pesan"></p>
         </div>
 
         <template x-if="memuat && !state">
-            <div class="card text-center">
+            <div class="mx-auto max-w-4xl card text-center">
                 <p class="text-lg text-ink-muted">Memuat status sesi...</p>
             </div>
         </template>
 
         <template x-if="state && state.status === 'lobby'">
-            <section class="card text-center">
+            <section class="mx-auto max-w-4xl card text-center">
                 <span class="pill pill-brand">Lobby</span>
                 <h2 class="mt-4 text-3xl">Menunggu admin memulai</h2>
                 <p class="mt-2 text-lg text-ink-muted">Anda sudah masuk. Soal pertama akan terbuka otomatis saat sesi dimulai.</p>
@@ -683,19 +683,22 @@
 
         <template x-if="state && state.status === 'berjalan' && state.fase === 'soal_terbuka' && state.soal">
             <section class="space-y-5">
-                <div class="exam-bar -mx-4 px-4 py-3 sm:-mx-6 sm:px-6">
-                    <div class="mx-auto flex max-w-6xl flex-col gap-2">
+                <div class="exam-bar -mx-4 px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
+                    <div class="mx-auto flex max-w-4xl flex-col gap-2.5">
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex items-baseline gap-2">
-                                <p class="text-sm font-bold text-ink-muted">Soal</p>
-                                <p class="font-display text-2xl font-bold text-ink">
-                                    <span x-text="state.soal.urutan"></span><span class="text-ink-muted"> / </span><span x-text="state.soal.total_soal"></span>
-                                </p>
+                            <div class="min-w-0">
+                                <p class="truncate text-xs font-bold text-ink-muted max-w-[15rem] sm:max-w-md">{{ $session->nama }} · {{ $session->quiz->judul }}</p>
+                                <div class="flex items-baseline gap-2">
+                                    <p class="text-sm font-bold text-ink-muted">Soal</p>
+                                    <p class="font-display text-2xl font-bold text-ink">
+                                        <span x-text="state.soal.urutan"></span><span class="text-ink-muted"> / </span><span x-text="state.soal.total_soal"></span>
+                                    </p>
+                                </div>
                             </div>
                             <div class="flex items-center gap-2">
                                 <div class="text-right">
                                     <div class="flex items-center justify-end gap-1.5">
-                                        <span x-show="sisa <= 5 && sisa > 0" class="inline-flex h-2 w-2 rounded-full bg-rose-500 animate-pulse"></span>
+                                        <span x-show="sisa <= 5 && sisa > 0" class="inline-flex h-2 w-2 rounded-full bg-rose-500 animate-pulse" aria-hidden="true"></span>
                                         <p class="text-xs font-bold text-ink-muted" x-text="sisa <= 5 && sisa > 0 ? 'Waktu Kritis' : 'Sisa waktu'">Sisa waktu</p>
                                     </div>
                                     <p
@@ -708,8 +711,15 @@
                                         x-text="format(sisa)"
                                     >0:00</p>
                                 </div>
-                                <button type="button" class="btn btn-secondary px-3" x-on:click="masukLayarPenuh()" x-bind:disabled="isFullscreen" aria-label="Masuk layar penuh">
-                                    <x-icon name="eye" :size="20" />
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary min-h-11 min-w-11 px-3"
+                                    x-on:click="masukLayarPenuh()"
+                                    x-bind:disabled="isFullscreen"
+                                    aria-label="Masuk layar penuh"
+                                    title="Masuk layar penuh"
+                                >
+                                    <x-icon name="maximize" :size="20" />
                                 </button>
                             </div>
                         </div>
@@ -728,15 +738,15 @@
                                     <span class="pill pill-sun text-xs" x-text="antreanOffline.length + ' di perangkat'"></span>
                                 </template>
                             </div>
-                            <span class="exam-status" aria-live="polite" x-text="sedangSinkron ? 'Menyinkronkan...' : (menyimpan ? 'Mengirim jawaban...' : (state.soal.jawaban_option_id ? 'Tersimpan' : ''))"></span>
+                            <span class="exam-status" aria-live="polite" x-text="sedangSinkron ? 'Menyinkronkan...' : (menyimpan ? 'Mengirim jawaban...' : (state.soal.jawaban_option_id || (state.soal.jawaban_option_ids && state.soal.jawaban_option_ids.length) || state.soal.isian_tersimpan ? 'Tersimpan' : ''))"></span>
                         </div>
                     </div>
                 </div>
 
-                <div class="card" data-protected-question>
+                <div class="mx-auto max-w-4xl card" data-protected-question>
                     <span class="pill pill-brand" x-text="state.soal.label_tipe || 'Pilihan ganda'"></span>
 
-                    <h2 id="teks-soal-serempak" class="question-text mt-4 whitespace-pre-line" x-text="state.soal.teks"></h2>
+                    <h2 id="teks-soal-serempak" class="question-text mt-4 max-w-[72ch] whitespace-pre-line" x-text="state.soal.teks"></h2>
                     <div x-show="state.soal.content_html" x-html="state.soal.content_html" class="mt-4 space-y-4"></div>
 
                     <template x-if="state.soal.tipe === 'isian_singkat'">
@@ -765,6 +775,14 @@
 
                     <template x-if="state.soal.tipe === 'pilihan_majemuk'">
                         <div class="mt-5 space-y-3" role="group" aria-labelledby="teks-soal-serempak">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-base text-ink-muted">Pilih semua jawaban yang benar (kotak centang, bisa lebih dari satu).</p>
+                                <span
+                                    class="pill text-xs font-bold"
+                                    x-bind:class="(state.soal.jawaban_option_ids?.length ?? 0) > 0 ? 'pill-brand' : 'pill-neutral'"
+                                    x-text="(state.soal.jawaban_option_ids?.length ?? 0) + ' opsi dipilih'"
+                                ></span>
+                            </div>
                             <template x-for="(opsi, opsiIndex) in state.soal.opsi" :key="opsi.id">
                                 <button
                                     type="button"
@@ -775,7 +793,7 @@
                                     x-on:click="toggleMultiSerempak(opsi)"
                                     x-bind:disabled="menyimpan"
                                 >
-                                    <span class="tile-mark" x-text="String.fromCharCode(65 + opsiIndex)"></span>
+                                    <span class="tile-mark tile-mark-multi" x-text="String.fromCharCode(65 + opsiIndex)"></span>
                                     <span class="tile-text" x-text="opsi.teks"></span>
                                     <span class="tile-check" aria-hidden="true">
                                         <x-icon name="check" :size="20" />
@@ -787,6 +805,7 @@
 
                     <template x-if="!state.soal.tipe || state.soal.tipe === 'pilihan_ganda'">
                         <div class="mt-5 space-y-3" role="group" aria-labelledby="teks-soal-serempak">
+                            <p class="text-base text-ink-muted">Pilih satu jawaban paling tepat sebelum waktu soal habis.</p>
                             <template x-for="(opsi, opsiIndex) in state.soal.opsi" :key="opsi.id">
                                 <button
                                     type="button"
@@ -805,13 +824,13 @@
                         </div>
                     </template>
 
-                    <p class="mt-4 text-base text-ink-muted">Jawaban bisa diubah sampai soal ditutup.</p>
+                    <p class="mt-4 text-sm text-ink-muted">Jawaban masih dapat diubah selama waktu soal terbuka.</p>
                 </div>
             </section>
         </template>
 
         <template x-if="state && state.status === 'berjalan' && state.fase === 'jeda'">
-            <section class="card">
+            <section class="mx-auto max-w-4xl card">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <span class="pill pill-sun">Jeda</span>
                     <p class="text-base text-ink-muted">Soal berikutnya dalam <span class="timer text-lg text-ink" x-text="format(sisa)"></span> detik</p>
@@ -852,7 +871,7 @@
         </template>
 
         <template x-if="state && state.status === 'draft'">
-            <div class="card text-center">
+            <div class="mx-auto max-w-4xl card text-center">
                 <p class="text-lg text-ink-muted">Sesi belum dibuka oleh admin.</p>
             </div>
         </template>
@@ -909,7 +928,7 @@
         >
             <div class="card w-full max-w-lg border-2 border-brand bg-page p-6 text-center shadow-2xl sm:p-8 space-y-5">
                 <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-soft text-brand-deep">
-                    <x-icon name="eye" :size="32" />
+                    <x-icon name="maximize" :size="32" />
                 </div>
                 <h2 class="text-2xl font-bold text-ink sm:text-3xl">Mode Layar Penuh Wajib</h2>
                 <p class="text-base leading-relaxed text-ink-muted">

@@ -243,7 +243,7 @@
         @endunless
 
         {{-- Main Content Canvas Full Page --}}
-        <main id="utama" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 xl:p-10 overflow-y-auto">
+        <main id="utama" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 xl:p-10">
             @if ($fokus)
                 <x-flash-pesan class="mb-5" />
                 {{ $slot }}
