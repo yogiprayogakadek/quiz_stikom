@@ -102,17 +102,25 @@ class SessionController extends Controller
             ]);
         }
 
-        $attempt->forceFill(['last_seen_at' => now()->getTimestampMs()])->save();
+        $nowMs = now()->getTimestampMs();
+        $attempt->forceFill(['last_seen_at' => $nowMs])->save();
+        $attempt->recordMediaState(
+            $request->has('screen_ready') ? $request->boolean('screen_ready') : null,
+            $request->has('webcam_ready') ? $request->boolean('webcam_ready') : null,
+        );
+        $peekUntil = (int) ($attempt->screen_peek_until ?? 0);
 
         $base = [
             'status' => $session->status,
             'fase' => $session->fase,
-            'server_now' => now()->getTimestampMs(),
+            'server_now' => $nowMs,
             'attempt_status' => $attempt->status,
             'total_peserta' => $session->attempts()->mengikuti()->count(),
             'result_url' => route('peserta.session.result', $session),
             'proctoring_action' => $outcome['action'] ?? 'none',
             'penalty_seconds' => $outcome['penalty_seconds'] ?? null,
+            'screen_peek_active' => $peekUntil > $nowMs,
+            'screen_peek_until' => $peekUntil > $nowMs ? $peekUntil : null,
             'pesan_pengajar' => SessionMessage::aktifUntukAttempt($attempt->id)->map->untukPeserta()->values(),
         ];
 

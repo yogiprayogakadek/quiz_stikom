@@ -312,4 +312,29 @@ class QuizSession extends Model
     {
         return in_array($this->screen_proctoring ?? 'off', ['optional_mobile', 'desktop_only'], true);
     }
+
+    public function pakaiMediaProctoring(): bool
+    {
+        return $this->pakaiScreenProctoring() || (bool) $this->webcam_proctoring;
+    }
+
+    public function labelMediaProctoring(): ?string
+    {
+        $layar = $this->pakaiScreenProctoring();
+        $kamera = (bool) $this->webcam_proctoring;
+
+        if ($layar && $kamera) {
+            return 'Snapshot Webcam + Layar';
+        }
+
+        if ($layar) {
+            return 'Hanya Snapshot Layar';
+        }
+
+        if ($kamera) {
+            return 'Hanya Snapshot Webcam';
+        }
+
+        return null;
+    }
 }

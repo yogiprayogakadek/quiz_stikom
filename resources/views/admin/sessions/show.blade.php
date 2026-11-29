@@ -101,11 +101,8 @@
                     @if ($session->pisah_konteks_soal)
                         <span class="pill pill-neutral">Pisah Tab Stimulus</span>
                     @endif
-                    @if ($session->pakaiScreenProctoring())
-                        <span class="pill pill-sun">Bukti Tangkap Layar Aktif</span>
-                    @endif
-                    @if ($session->webcam_proctoring)
-                        <span class="pill pill-sun">Kamera Berkala Aktif</span>
+                    @if ($labelMedia = $session->labelMediaProctoring())
+                        <span class="pill pill-sun">{{ $labelMedia }}</span>
                     @endif
                 </div>
             </div>
@@ -483,6 +480,94 @@
         </section>
     @endif
 
+    <dialog
+        id="live-peek-dialog"
+        class="m-auto w-[min(calc(100vw-1.5rem),60rem)] max-h-[92dvh] overflow-y-auto rounded-3xl border border-outline bg-page p-0 text-ink shadow-2xl backdrop:bg-slate-950/60"
+        aria-labelledby="live-peek-title"
+    >
+        <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-outline pb-4">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="pill pill-brand text-xs">Pantau Langsung Senyap</span>
+                        <span id="live-peek-online" class="pill pill-neutral text-xs">Memeriksa...</span>
+                        <span id="live-peek-timer" class="pill pill-leaf font-mono text-xs hidden">Aktif</span>
+                    </div>
+                    <h2 id="live-peek-title" class="mt-2 text-xl sm:text-2xl font-bold text-ink truncate">Peserta</h2>
+                    <p class="mt-0.5 text-xs text-ink-muted">Mengambil tangkapan terbaru dari izin 1 kali di awal ujian tanpa memunculkan popup di layar peserta.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        id="live-peek-extend"
+                        class="btn btn-secondary min-h-11 px-3 text-sm"
+                    >
+                        <span>Perpanjang 60d</span>
+                    </button>
+                    <button
+                        type="button"
+                        id="live-peek-close"
+                        class="btn btn-ghost min-h-11 min-w-11 px-3"
+                        aria-label="Tutup jendela pantau"
+                    >
+                        <x-icon name="x" :size="20" />
+                    </button>
+                </div>
+            </div>
+
+            <div id="live-peek-alert" class="hidden rounded-xl border border-sun-deep/30 bg-sun-soft px-4 py-2.5 text-sm text-ink"></div>
+
+            <div id="live-peek-grid" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+                <div id="live-peek-screen-panel" class="space-y-2">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-bold text-ink">Tampilan Layar Peserta</span>
+                        <span id="live-peek-screen-meta" class="font-mono text-ink-muted">Menunggu frame...</span>
+                    </div>
+                    <div class="relative aspect-video w-full overflow-hidden rounded-2xl border border-outline bg-slate-950 flex items-center justify-center">
+                        <img
+                            id="live-peek-screen-img"
+                            src=""
+                            alt="Tangkapan layar peserta"
+                            width="960"
+                            height="540"
+                            class="hidden h-full w-full object-contain"
+                        >
+                        <p id="live-peek-screen-empty" class="px-6 text-center text-sm text-slate-300">
+                            Menunggu tangkapan layar terbaru dari perangkat peserta (sekitar 2 sampai 4 detik)...
+                        </p>
+                    </div>
+                </div>
+
+                <div id="live-peek-webcam-panel" class="space-y-2">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-bold text-ink">Kamera Pengawas</span>
+                        <span id="live-peek-webcam-meta" class="font-mono text-ink-muted">Menunggu...</span>
+                    </div>
+                    <div class="relative aspect-video lg:aspect-[4/3] w-full overflow-hidden rounded-2xl border border-outline bg-slate-950 flex items-center justify-center">
+                        <img
+                            id="live-peek-webcam-img"
+                            src=""
+                            alt="Tangkapan kamera peserta"
+                            width="320"
+                            height="240"
+                            class="hidden h-full w-full object-cover"
+                        >
+                        <p id="live-peek-webcam-empty" class="px-4 text-center text-xs text-slate-300">
+                            Menunggu foto kamera terbaru...
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-outline pt-4">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <p class="text-xs font-bold text-ink-muted">Riwayat tangkapan attempt peserta ini (klik untuk ukuran penuh)</p>
+                </div>
+                <div id="live-peek-strip" class="grid grid-cols-3 gap-2 sm:grid-cols-6"></div>
+            </div>
+        </div>
+    </dialog>
+
     @if (in_array($session->status, ['lobby', 'berjalan'], true))
         <script>
             (() => {
@@ -595,8 +680,11 @@
                     if (!echo) return;
 
                     echo.channel('session-monitor.' + sessionId)
-                        .listen('.SessionMonitorUpdated', () => {
+                        .listen('.SessionMonitorUpdated', (payload) => {
                             polling?.now();
+                            if (peekState.attemptId && (!payload?.attempt_id || Number(payload.attempt_id) === Number(peekState.attemptId))) {
+                                muatFramePantau();
+                            }
                         });
 
                     echo.channel('quiz-sessions')
@@ -620,6 +708,183 @@
                     polling = window.mulaiPolling(perbarui, { interval: 5000 });
                     polling.start();
                 };
+
+                const peekDialog = document.getElementById('live-peek-dialog');
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+                const peekState = {
+                    attemptId: null,
+                    peekUrl: '',
+                    snapshotsUrl: '',
+                    intervalId: null,
+                };
+
+                const renderDataPantau = (data) => {
+                    const onlineBadge = document.getElementById('live-peek-online');
+                    const timerBadge = document.getElementById('live-peek-timer');
+                    const alertBox = document.getElementById('live-peek-alert');
+                    const grid = document.getElementById('live-peek-grid');
+                    const screenPanel = document.getElementById('live-peek-screen-panel');
+                    const webcamPanel = document.getElementById('live-peek-webcam-panel');
+                    const screenImg = document.getElementById('live-peek-screen-img');
+                    const screenEmpty = document.getElementById('live-peek-screen-empty');
+                    const screenMeta = document.getElementById('live-peek-screen-meta');
+                    const webcamImg = document.getElementById('live-peek-webcam-img');
+                    const webcamEmpty = document.getElementById('live-peek-webcam-empty');
+                    const webcamMeta = document.getElementById('live-peek-webcam-meta');
+                    const strip = document.getElementById('live-peek-strip');
+
+                    if (onlineBadge) {
+                        onlineBadge.textContent = data.online ? 'Peserta Online' : 'Peserta Offline';
+                        onlineBadge.className = 'pill text-xs ' + (data.online ? 'pill-leaf' : 'pill-neutral');
+                    }
+
+                    if (timerBadge) {
+                        if (data.screen_peek_active && data.remaining_seconds > 0) {
+                            timerBadge.classList.remove('hidden');
+                            timerBadge.textContent = 'Live · ' + data.remaining_seconds + 'd';
+                        } else {
+                            timerBadge.classList.add('hidden');
+                        }
+                    }
+
+                    if (alertBox) {
+                        if (!data.online) {
+                            alertBox.classList.remove('hidden');
+                            alertBox.textContent = 'Koneksi peserta sedang tidak aktif. Menampilkan tangkapan terakhir yang tersimpan di server.';
+                        } else if (data.expect_screen && !data.screen_ready && data.screen_policy === 'optional_mobile') {
+                            alertBox.classList.remove('hidden');
+                            alertBox.textContent = 'Peserta belum mengirim stream layar (kemungkinan mengerjakan melalui ponsel pada mode opsional HP).';
+                        } else if ((data.expect_screen && !data.screen_ready) || (data.expect_webcam && !data.webcam_ready)) {
+                            alertBox.classList.remove('hidden');
+                            alertBox.textContent = 'Menunggu peserta menyelesaikan gerbang izin awal ujian.';
+                        } else {
+                            alertBox.classList.add('hidden');
+                        }
+                    }
+
+                    if (screenPanel && webcamPanel && grid) {
+                        screenPanel.classList.toggle('hidden', !data.expect_screen);
+                        webcamPanel.classList.toggle('hidden', !data.expect_webcam);
+                        grid.className = (data.expect_screen && data.expect_webcam)
+                            ? 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]'
+                            : 'grid gap-4 grid-cols-1';
+                    }
+
+                    if (data.latest_screen && screenImg && screenEmpty && screenMeta) {
+                        screenImg.src = data.latest_screen.url;
+                        screenImg.classList.remove('hidden');
+                        screenEmpty.classList.add('hidden');
+                        screenMeta.textContent = (data.latest_screen.question_urutan ? 'Soal #' + data.latest_screen.question_urutan + ' · ' : '') + data.latest_screen.time;
+                    } else if (screenImg && screenEmpty && screenMeta) {
+                        screenImg.classList.add('hidden');
+                        screenEmpty.classList.remove('hidden');
+                        screenMeta.textContent = data.screen_ready ? 'Mengambil frame...' : 'Stream belum aktif';
+                    }
+
+                    if (data.latest_webcam && webcamImg && webcamEmpty && webcamMeta) {
+                        webcamImg.src = data.latest_webcam.url;
+                        webcamImg.classList.remove('hidden');
+                        webcamEmpty.classList.add('hidden');
+                        webcamMeta.textContent = data.latest_webcam.time;
+                    } else if (webcamImg && webcamEmpty && webcamMeta) {
+                        webcamImg.classList.add('hidden');
+                        webcamEmpty.classList.remove('hidden');
+                        webcamMeta.textContent = data.webcam_ready ? 'Mengambil foto...' : 'Kamera belum aktif';
+                    }
+
+                    if (strip) {
+                        const items = Array.isArray(data.snapshots) ? data.snapshots.slice(0, 6) : [];
+                        if (items.length === 0) {
+                            strip.innerHTML = '<p class="col-span-full text-xs text-ink-muted">Belum ada riwayat tangkapan untuk peserta ini.</p>';
+                        } else {
+                            strip.innerHTML = items.map((item) => `
+                                <a href="${item.url}" target="_blank" rel="noopener" class="block overflow-hidden rounded-xl border border-outline bg-surface transition hover:border-brand">
+                                    <img src="${item.url}" alt="Bukti ${item.capture_source}" width="160" height="90" loading="lazy" class="aspect-video w-full object-cover bg-slate-900">
+                                    <div class="p-1.5 text-[11px] font-mono text-ink-muted truncate">
+                                        ${item.capture_source === 'screen' ? 'Layar' : 'Kamera'} · ${item.time}
+                                    </div>
+                                </a>
+                            `).join('');
+                        }
+                    }
+                };
+
+                const muatFramePantau = async () => {
+                    if (!peekState.snapshotsUrl) return;
+                    try {
+                        const res = await fetch(peekState.snapshotsUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        if (data?.ok) renderDataPantau(data);
+                    } catch (e) {}
+                };
+
+                const kirimSinyalPantau = async (stop = false) => {
+                    if (!peekState.peekUrl) return;
+                    try {
+                        await fetch(peekState.peekUrl, {
+                            method: 'POST',
+                            headers: {
+                                Accept: 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                            },
+                            body: JSON.stringify(stop ? { stop: true } : {}),
+                        });
+                    } catch (e) {}
+                };
+
+                const bukaModalPantau = async (btn) => {
+                    if (!peekDialog) return;
+                    if (peekState.intervalId) clearInterval(peekState.intervalId);
+
+                    peekState.attemptId = btn.dataset.peekAttempt;
+                    peekState.peekUrl = btn.dataset.peekUrl;
+                    peekState.snapshotsUrl = btn.dataset.snapshotsUrl;
+
+                    const titleEl = document.getElementById('live-peek-title');
+                    if (titleEl) {
+                        titleEl.textContent = (btn.dataset.peekNama || 'Peserta') + ' (' + (btn.dataset.peekUsername || '-') + ')';
+                    }
+
+                    if (!peekDialog.open) {
+                        peekDialog.showModal();
+                    }
+
+                    await kirimSinyalPantau(false);
+                    await muatFramePantau();
+                    peekState.intervalId = setInterval(muatFramePantau, 3000);
+                };
+
+                document.addEventListener('click', (e) => {
+                    const trigger = e.target instanceof Element ? e.target.closest('[data-peek-trigger]') : null;
+                    if (trigger) {
+                        e.preventDefault();
+                        bukaModalPantau(trigger);
+                    }
+                });
+
+                document.getElementById('live-peek-extend')?.addEventListener('click', async () => {
+                    await kirimSinyalPantau(false);
+                    await muatFramePantau();
+                });
+
+                document.getElementById('live-peek-close')?.addEventListener('click', () => {
+                    peekDialog?.close();
+                });
+
+                peekDialog?.addEventListener('close', () => {
+                    if (peekState.intervalId) {
+                        clearInterval(peekState.intervalId);
+                        peekState.intervalId = null;
+                    }
+                    if (peekState.peekUrl) {
+                        kirimSinyalPantau(true);
+                    }
+                    peekState.attemptId = null;
+                    peekState.peekUrl = '';
+                    peekState.snapshotsUrl = '';
+                });
 
                 // buatEcho didefinisikan di app.js (module) yang dieksekusi setelah parsing,
                 // jadi pasang listener setelah DOM siap.

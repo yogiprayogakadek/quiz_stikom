@@ -22,6 +22,11 @@
     $watermarkLayar = (bool) old('watermark_layar', $session?->watermark_layar ?? false);
     $webcamProctoring = (bool) old('webcam_proctoring', $session?->webcam_proctoring ?? false);
     $screenProctoring = old('screen_proctoring', $session?->screen_proctoring ?? 'off');
+    $punyaLayarAwal = in_array($screenProctoring, ['optional_mobile', 'desktop_only'], true);
+    $mediaModeAwal = $punyaLayarAwal && $webcamProctoring
+        ? 'both'
+        : ($punyaLayarAwal ? 'screen' : ($webcamProctoring ? 'webcam' : 'off'));
+    $screenDevicePolicyAwal = $punyaLayarAwal ? $screenProctoring : 'desktop_only';
     $quizTerpilih = (string) old('quiz_id', $session?->quiz_id ?? request('quiz_id', ''));
     $quizzes->loadCount(['questions as essay_questions_count' => fn ($query) => $query->where('tipe', 'essay')]);
     $alatAwal = old('exam_tools', $session?->examTools() ?? optional($quizzes->firstWhere('id', (int) $quizTerpilih))->examTools() ?? []);
@@ -46,8 +51,8 @@
         timerPerSoal: @js($timerPerSoal),
         pisahKonteksSoal: @js($pisahKonteksSoal),
         watermarkLayar: @js($watermarkLayar),
-        webcamProctoring: @js($webcamProctoring),
-        screenProctoring: @js($screenProctoring),
+        mediaMode: @js($mediaModeAwal),
+        screenDevicePolicy: @js($screenDevicePolicyAwal),
         selectedQuiz: @js($quizTerpilih),
         quizTools: @js($konfigurasiAlatKuis),
         tools: @js(array_values((array) $alatAwal)),
@@ -72,8 +77,7 @@
                 this.timerPerSoal = false;
                 this.pisahKonteksSoal = false;
                 this.watermarkLayar = false;
-                this.webcamProctoring = false;
-                this.screenProctoring = 'off';
+                this.mediaMode = 'off';
                 this.clipboardPolicy = 'monitor';
                 this.maxPelanggaran = 5;
                 this.durasiPeringatan = 30;
@@ -84,8 +88,8 @@
                 this.timerPerSoal = false;
                 this.pisahKonteksSoal = false;
                 this.watermarkLayar = true;
-                this.webcamProctoring = false;
-                this.screenProctoring = 'desktop_only';
+                this.mediaMode = 'screen';
+                this.screenDevicePolicy = 'desktop_only';
                 this.clipboardPolicy = 'block';
                 this.maxPelanggaran = 3;
                 this.durasiPeringatan = 20;
@@ -95,8 +99,8 @@
                 this.timerPerSoal = true;
                 this.pisahKonteksSoal = true;
                 this.watermarkLayar = true;
-                this.webcamProctoring = true;
-                this.screenProctoring = 'optional_mobile';
+                this.mediaMode = 'both';
+                this.screenDevicePolicy = 'optional_mobile';
                 this.clipboardPolicy = 'block';
                 this.maxPelanggaran = 3;
                 this.durasiPeringatan = 15;
@@ -392,28 +396,69 @@
             @error('pelanggaran_penalty_seconds') <p class="field-error">{{ $message }}</p> @enderror
         </div>
 
-        <div class="mt-5 grid gap-5 sm:grid-cols-2">
-            <div>
-                <label for="clipboard_policy" class="label">Copy dan paste saat ujian</label>
-                <select id="clipboard_policy" name="clipboard_policy" x-model="clipboardPolicy" class="input">
-                    <option value="allow">Izinkan tanpa pencatatan</option>
-                    <option value="monitor">Pantau tanpa menghukum</option>
-                    <option value="block">Blokir dan hitung sebagai pelanggaran</option>
-                </select>
-                <p class="help mt-2">Mode Pantau memblokir copy soal dan mencatat paste jawaban tanpa menambah pelanggaran.</p>
-                @error('clipboard_policy') <p class="field-error">{{ $message }}</p> @enderror
+        <div class="mt-5">
+            <label for="clipboard_policy" class="label">Copy dan paste saat ujian</label>
+            <select id="clipboard_policy" name="clipboard_policy" x-model="clipboardPolicy" class="input max-w-md">
+                <option value="allow">Izinkan tanpa pencatatan</option>
+                <option value="monitor">Pantau tanpa menghukum</option>
+                <option value="block">Blokir dan hitung sebagai pelanggaran</option>
+            </select>
+            <p class="help mt-2">Mode Pantau memblokir copy soal dan mencatat paste jawaban tanpa menambah pelanggaran.</p>
+            @error('clipboard_policy') <p class="field-error">{{ $message }}</p> @enderror
+        </div>
+
+        <div class="mt-5 rounded-2xl border border-outline bg-surface p-4">
+            <input type="hidden" name="webcam_proctoring" :value="(mediaMode === 'webcam' || mediaMode === 'both') ? 1 : 0">
+            <input type="hidden" name="screen_proctoring" :value="(mediaMode === 'screen' || mediaMode === 'both') ? screenDevicePolicy : 'off'">
+
+            <p class="label">Mode snapshot &amp; pantau media pengawas (izin 1x di awal ujian)</p>
+            <p class="help mt-1">Izin diminta satu kali di gerbang awal ujian. Selama ujian berjalan, pengajar dapat memantau secara live kapan saja tanpa memunculkan popup izin lagi ke peserta.</p>
+
+            <div class="mt-3 grid gap-2.5 sm:grid-cols-2">
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 transition" :class="mediaMode === 'off' ? 'border-brand bg-brand-soft/50' : 'border-outline bg-page hover:border-outline-strong'">
+                    <input type="radio" value="off" x-model="mediaMode" class="mt-1 h-4 w-4 text-brand focus:ring-brand">
+                    <span>
+                        <span class="block text-sm font-bold text-ink">Nonaktif</span>
+                        <span class="mt-0.5 block text-xs text-ink-muted">Tanpa snapshot kamera maupun berbagi layar. Hanya pengawasan layar penuh dan perpindahan tab.</span>
+                    </span>
+                </label>
+
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 transition" :class="mediaMode === 'webcam' ? 'border-brand bg-brand-soft/50' : 'border-outline bg-page hover:border-outline-strong'">
+                    <input type="radio" value="webcam" x-model="mediaMode" class="mt-1 h-4 w-4 text-brand focus:ring-brand">
+                    <span>
+                        <span class="block text-sm font-bold text-ink">Hanya Snapshot Webcam</span>
+                        <span class="mt-0.5 block text-xs text-ink-muted">Izin kamera 1x di awal. Mengambil foto wajah berkala, saat keluar tab, dan bisa dipantau live (mendukung HP &amp; laptop).</span>
+                    </span>
+                </label>
+
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 transition" :class="mediaMode === 'screen' ? 'border-brand bg-brand-soft/50' : 'border-outline bg-page hover:border-outline-strong'">
+                    <input type="radio" value="screen" x-model="mediaMode" class="mt-1 h-4 w-4 text-brand focus:ring-brand">
+                    <span>
+                        <span class="block text-sm font-bold text-ink">Hanya Snapshot Layar</span>
+                        <span class="mt-0.5 block text-xs text-ink-muted">Izin seluruh layar 1x di awal tanpa kamera (ideal untuk PC lab). Mengambil snapshot layar berkala, saat keluar tab, dan pantau layar live.</span>
+                    </span>
+                </label>
+
+                <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 transition" :class="mediaMode === 'both' ? 'border-brand bg-brand-soft/50' : 'border-outline bg-page hover:border-outline-strong'">
+                    <input type="radio" value="both" x-model="mediaMode" class="mt-1 h-4 w-4 text-brand focus:ring-brand">
+                    <span>
+                        <span class="block text-sm font-bold text-ink">Snapshot Webcam + Layar</span>
+                        <span class="mt-0.5 block text-xs text-ink-muted">Izin kamera dan seluruh layar 1x di awal untuk pengawasan penuh jarak jauh beserta pantau live keduanya.</span>
+                    </span>
+                </label>
             </div>
 
-            <div>
-                <label for="screen_proctoring" class="label">Bukti tangkap layar saat keluar tab</label>
-                <select id="screen_proctoring" name="screen_proctoring" x-model="screenProctoring" class="input">
-                    <option value="off">Nonaktif</option>
-                    <option value="optional_mobile">Aktif di laptop (HP diizinkan tanpa berbagi layar)</option>
-                    <option value="desktop_only">Wajib berbagi seluruh layar monitor (khusus laptop/PC)</option>
+            <div x-show="mediaMode === 'screen' || mediaMode === 'both'" x-cloak class="mt-4 border-t border-outline pt-3.5">
+                <label for="screen_device_policy" class="label text-sm">Kebijakan perangkat untuk berbagi layar</label>
+                <select id="screen_device_policy" x-model="screenDevicePolicy" class="input mt-1.5 max-w-lg">
+                    <option value="desktop_only">Wajib laptop/PC (wajib berbagi seluruh layar monitor)</option>
+                    <option value="optional_mobile">Laptop wajib berbagi layar, peserta HP tetap diizinkan masuk</option>
                 </select>
-                <p class="help mt-2">Mengirim 0 KB selama peserta fokus di tab ujian. Hanya memotret layar WebP ringan ketika peserta keluar tab atau diminta pengajar.</p>
-                @error('screen_proctoring') <p class="field-error">{{ $message }}</p> @enderror
+                <p class="help mt-1.5">Jika peserta menekan Stop sharing di tengah ujian, lembar soal otomatis dikunci kembali sampai berbagi layar dinyalakan ulang.</p>
             </div>
+
+            @error('screen_proctoring') <p class="field-error mt-2">{{ $message }}</p> @enderror
+            @error('webcam_proctoring') <p class="field-error mt-2">{{ $message }}</p> @enderror
         </div>
 
         <div class="mt-5 grid gap-3 sm:grid-cols-2">
@@ -446,14 +491,6 @@
                 <span>
                     <span class="block text-sm font-bold text-ink">Watermark identitas &amp; blokir cetak</span>
                     <span class="mt-0.5 block text-xs text-ink-muted">Menampilkan nama serta username peserta secara halus di area soal.</span>
-                </span>
-            </label>
-
-            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-outline bg-surface p-3.5 sm:col-span-2">
-                <input type="checkbox" name="webcam_proctoring" value="1" x-model="webcamProctoring" class="mt-1 h-5 w-5">
-                <span>
-                    <span class="block text-sm font-bold text-ink">Foto kamera pengawas berkala (opsional ujian rumah)</span>
-                    <span class="mt-0.5 block text-xs text-ink-muted">Mengambil snapshot wajah beresolusi rendah (~20 KB) secara acak dan saat perpindahan fokus, disimpan privat untuk pengajar.</span>
                 </span>
             </label>
         </div>

@@ -122,13 +122,13 @@
                 if (rules.timer_per_soal) {
                     butir.push('Setiap soal memiliki batas waktu mandiri.');
                 }
-                if (rules.screen_proctoring === 'required') {
-                    butir.push('Wajib membagikan layar penuh ke browser untuk verifikasi pengawasan saat berpindah tab.');
-                } else if (rules.screen_proctoring === 'optional') {
-                    butir.push('Browser dapat meminta izin berbagi layar untuk audit pengawasan.');
+                if (rules.screen_proctoring === 'desktop_only') {
+                    butir.push('Wajib mengizinkan berbagi seluruh layar monitor 1 kali di awal ujian (khusus laptop/PC).');
+                } else if (rules.screen_proctoring === 'optional_mobile') {
+                    butir.push('Pengguna laptop wajib mengizinkan berbagi layar 1 kali di awal ujian.');
                 }
                 if (rules.webcam_proctoring) {
-                    butir.push('Kamera perangkat mengambil tangkapan verifikasi berkala selama sesi.');
+                    butir.push('Izin kamera diminta 1 kali di awal ujian untuk snapshot pengawasan berkala.');
                 }
                 return butir.join(' ');
             },
@@ -465,8 +465,14 @@
                                         <template x-if="sesi.rules?.timer_per_soal">
                                             <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">Timer/Soal</span>
                                         </template>
-                                        <template x-if="sesi.rules?.screen_proctoring && sesi.rules.screen_proctoring !== 'off'">
-                                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800">Layar Terawasi</span>
+                                        <template x-if="sesi.rules?.screen_proctoring && sesi.rules.screen_proctoring !== 'off' && sesi.rules?.webcam_proctoring">
+                                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800">Layar &amp; Webcam</span>
+                                        </template>
+                                        <template x-if="sesi.rules?.screen_proctoring && sesi.rules.screen_proctoring !== 'off' && !sesi.rules?.webcam_proctoring">
+                                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800">Snapshot Layar</span>
+                                        </template>
+                                        <template x-if="(!sesi.rules?.screen_proctoring || sesi.rules.screen_proctoring === 'off') && sesi.rules?.webcam_proctoring">
+                                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800">Snapshot Webcam</span>
                                         </template>
                                     </div>
 

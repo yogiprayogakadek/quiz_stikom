@@ -651,6 +651,10 @@ class AttemptController extends Controller
 
         $nowMs = now()->getTimestampMs();
         $attempt->forceFill(['last_seen_at' => $nowMs])->save();
+        $attempt->recordMediaState(
+            $request->has('screen_ready') ? $request->boolean('screen_ready') : null,
+            $request->has('webcam_ready') ? $request->boolean('webcam_ready') : null,
+        );
         $peekUntil = (int) ($attempt->screen_peek_until ?? 0);
 
         return response()->json([

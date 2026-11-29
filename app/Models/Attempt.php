@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Cache;
 
 class Attempt extends Model
 {
@@ -99,6 +100,34 @@ class Attempt extends Model
     {
         return $this->last_seen_at !== null
             && $this->last_seen_at >= now()->getTimestampMs() - $jendelaMs;
+    }
+
+    public function recordMediaState(?bool $screenReady, ?bool $webcamReady): void
+    {
+        if ($screenReady === null && $webcamReady === null) {
+            return;
+        }
+
+        $existing = $this->mediaState();
+        Cache::put('attempt_media_state:'.$this->id, [
+            'screen_ready' => $screenReady ?? $existing['screen_ready'],
+            'webcam_ready' => $webcamReady ?? $existing['webcam_ready'],
+            'updated_at' => now()->getTimestampMs(),
+        ], now()->addSeconds(40));
+    }
+
+    /**
+     * @return array{screen_ready: bool, webcam_ready: bool, updated_at: int|null}
+     */
+    public function mediaState(): array
+    {
+        $cached = Cache::get('attempt_media_state:'.$this->id);
+
+        return [
+            'screen_ready' => (bool) ($cached['screen_ready'] ?? false),
+            'webcam_ready' => (bool) ($cached['webcam_ready'] ?? false),
+            'updated_at' => isset($cached['updated_at']) ? (int) $cached['updated_at'] : null,
+        ];
     }
 
     public function user(): BelongsTo

@@ -81,6 +81,11 @@ class AttemptSnapshotController extends Controller
             'captured_at' => now(),
         ]);
 
+        $attempt->recordMediaState(
+            $source === 'screen' ? true : null,
+            $source === 'webcam' ? true : null,
+        );
+
         SessionMonitorUpdated::safeDispatch($attempt->quiz_session_id, [
             'action' => 'snapshot_uploaded',
             'attempt_id' => $attempt->id,

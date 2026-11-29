@@ -84,9 +84,22 @@
                             @elseif (in_array($session->status, ['lobby', 'berjalan'], true))
                                 @php
                                     $online = $attempt->isOnline();
+                                    $mediaState = $session->pakaiMediaProctoring() ? $attempt->mediaState() : null;
                                 @endphp
-                                <div class="mt-2">
+                                <div class="mt-2 flex flex-wrap gap-1">
                                     <span class="pill {{ $online ? 'pill-leaf' : 'pill-neutral' }}">{{ $online ? 'Online' : 'Offline' }}</span>
+                                    @if ($mediaState && $attempt->status === 'berjalan')
+                                        @if ($session->pakaiScreenProctoring())
+                                            <span class="pill {{ $mediaState['screen_ready'] ? 'pill-leaf' : 'pill-neutral' }} text-xs">
+                                                {{ $mediaState['screen_ready'] ? 'Layar siap' : 'Layar belum aktif' }}
+                                            </span>
+                                        @endif
+                                        @if ($session->webcam_proctoring)
+                                            <span class="pill {{ $mediaState['webcam_ready'] ? 'pill-leaf' : 'pill-neutral' }} text-xs">
+                                                {{ $mediaState['webcam_ready'] ? 'Kamera siap' : 'Kamera belum aktif' }}
+                                            </span>
+                                        @endif
+                                    @endif
                                 </div>
                             @endif
                                 @if ($attempt->ip_change_count > 0)
@@ -123,14 +136,26 @@
                                 <a href="{{ route('admin.reports.attempt', $attempt) }}" class="btn btn-ghost px-3">Detail</a>
 
                                 @if ($session->status === 'berjalan' && $attempt->status === 'berjalan')
-                                    @if ($session->pakaiScreenProctoring() || $session->webcam_proctoring)
-                                        <form method="POST" action="{{ route('admin.sessions.attempts.peek-screen', [$session, $attempt]) }}">
-                                            @csrf
-                                            <button type="submit" class="btn btn-secondary min-h-11 px-3 whitespace-nowrap" title="Minta tangkapan layar berkala selama 60 detik khusus peserta ini">
-                                                <x-icon name="eye" :size="16" />
-                                                <span>Intip layar (60d)</span>
-                                            </button>
-                                        </form>
+                                    @if ($session->pakaiMediaProctoring())
+                                        @php
+                                            $labelTombolPantau = $session->pakaiScreenProctoring() && $session->webcam_proctoring
+                                                ? 'Pantau live'
+                                                : ($session->pakaiScreenProctoring() ? 'Pantau layar' : 'Pantau kamera');
+                                        @endphp
+                                        <button
+                                            type="button"
+                                            data-peek-trigger
+                                            data-peek-attempt="{{ $attempt->id }}"
+                                            data-peek-nama="{{ $attempt->user?->nama ?? 'Peserta' }}"
+                                            data-peek-username="{{ $attempt->user?->username ?? '-' }}"
+                                            data-peek-url="{{ route('admin.sessions.attempts.peek-screen', [$session, $attempt]) }}"
+                                            data-snapshots-url="{{ route('admin.sessions.attempts.snapshots', [$session, $attempt]) }}"
+                                            class="btn btn-secondary min-h-11 px-3 whitespace-nowrap"
+                                            title="Pantau langsung secara senyap memakai izin awal peserta tanpa memunculkan popup"
+                                        >
+                                            <x-icon name="eye" :size="16" />
+                                            <span>{{ $labelTombolPantau }}</span>
+                                        </button>
                                     @endif
                                     <form
                                         method="POST"

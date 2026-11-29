@@ -25,11 +25,14 @@
             webcamStream: null,
             screenSiap: (config.screenProctoring || 'off') === 'off',
             webcamSiap: !config.webcamProctoring,
+            sedangMemintaIzin: false,
+            pesanGerbang: '',
             exitCaptureTimers: [],
             peekTimer: null,
             peekUntil: 0,
+            screenInterval: null,
             webcamInterval: null,
-            lastAutoSnapshotAt: 0,
+            lastAutoSnapshotAt: { screen: 0, webcam: 0 },
             index: config.mulaiIndex ?? 0,
             jawaban: config.jawaban,
             jawabanMulti: config.jawabanMulti ?? {},
@@ -393,78 +396,119 @@
                 }
             },
             async siapkanMediaPengawas() {
-                const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-                if (this.screenProctoring !== 'off') {
-                    if (isMobile && this.screenProctoring === 'optional_mobile') {
-                        this.screenSiap = true;
-                    } else if (!navigator.mediaDevices?.getDisplayMedia) {
-                        if (this.screenProctoring === 'desktop_only') {
-                            this.pesan = 'Sesi ini mewajibkan browser laptop/PC yang mendukung berbagi seluruh layar.';
-                            return false;
-                        }
-                        this.screenSiap = true;
-                    } else if (!this.screenStream) {
-                        try {
-                            const stream = await navigator.mediaDevices.getDisplayMedia({
-                                video: { frameRate: { ideal: 2, max: 5 } },
-                                audio: false
-                            });
-                            const track = stream.getVideoTracks()[0];
-                            const surface = track?.getSettings?.()?.displaySurface;
-                            if (this.screenProctoring === 'desktop_only' && surface && surface !== 'monitor') {
-                                stream.getTracks().forEach((t) => t.stop());
-                                this.pesan = 'Pilih opsi Seluruh Layar (Entire Screen), bukan satu jendela atau satu tab.';
+                if (this.sedangMemintaIzin) return false;
+                this.sedangMemintaIzin = true;
+                this.pesanGerbang = '';
+                try {
+                    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+                    if (this.screenProctoring !== 'off') {
+                        if (isMobile && this.screenProctoring === 'optional_mobile') {
+                            this.screenSiap = true;
+                        } else if (!navigator.mediaDevices?.getDisplayMedia) {
+                            if (this.screenProctoring === 'desktop_only') {
+                                this.pesanGerbang = 'Sesi ini mewajibkan browser laptop/PC yang mendukung berbagi seluruh layar.';
                                 return false;
                             }
-                            track?.addEventListener('ended', () => {
-                                this.screenStream = null;
-                                this.screenSiap = false;
-                                if (!this.berhenti) {
-                                    this.kirimKejadian('blur_window');
-                                    this.mulaiToleransi();
-                                }
-                            });
-                            this.screenStream = stream;
                             this.screenSiap = true;
-                        } catch (e) {
-                            this.pesan = 'Izin berbagi layar diperlukan sebelum memulai sesi ini.';
-                            return false;
+                        } else if (!this.streamLayarHidup) {
+                            try {
+                                const stream = await navigator.mediaDevices.getDisplayMedia({
+                                    video: {
+                                        displaySurface: 'monitor',
+                                        frameRate: { ideal: 2, max: 5 }
+                                    },
+                                    audio: false,
+                                    surfaceSwitching: 'exclude',
+                                    selfBrowserSurface: 'include',
+                                    systemAudio: 'exclude'
+                                });
+                                const track = stream.getVideoTracks()[0];
+                                const surface = track?.getSettings?.()?.displaySurface;
+                                if (this.screenProctoring === 'desktop_only' && surface && surface !== 'monitor') {
+                                    stream.getTracks().forEach((t) => t.stop());
+                                    this.pesanGerbang = 'Pilih tab Seluruh Layar (Entire Screen), bukan satu jendela atau satu tab.';
+                                    return false;
+                                }
+                                track?.addEventListener('ended', () => {
+                                    if (this.screenInterval) {
+                                        clearInterval(this.screenInterval);
+                                        this.screenInterval = null;
+                                    }
+                                    this.screenStream = null;
+                                    this.screenSiap = false;
+                                    if (!this.berhenti) {
+                                        this.pesanGerbang = 'Berbagi layar terhenti. Aktifkan kembali berbagi seluruh layar untuk melanjutkan ujian.';
+                                        this.kirimKejadian('blur_window');
+                                        this.mulaiToleransi();
+                                    }
+                                });
+                                this.screenStream = stream;
+                                this.screenSiap = true;
+                                this.mulaiJadwalLayar();
+                            } catch (e) {
+                                this.pesanGerbang = 'Izin berbagi seluruh layar diperlukan 1 kali di awal sebelum memulai ujian ini.';
+                                return false;
+                            }
+                        } else {
+                            this.screenSiap = true;
                         }
                     }
-                }
-                if (this.webcamProctoring && !this.webcamStream) {
-                    if (navigator.mediaDevices?.getUserMedia) {
-                        try {
-                            this.webcamStream = await navigator.mediaDevices.getUserMedia({
-                                video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: 'user' },
-                                audio: false
-                            });
+                    if (this.webcamProctoring && !this.streamWebcamHidup) {
+                        if (navigator.mediaDevices?.getUserMedia) {
+                            try {
+                                this.webcamStream = await navigator.mediaDevices.getUserMedia({
+                                    video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: 'user' },
+                                    audio: false
+                                });
+                                const camTrack = this.webcamStream.getVideoTracks()[0];
+                                camTrack?.addEventListener('ended', () => {
+                                    if (this.webcamInterval) {
+                                        clearInterval(this.webcamInterval);
+                                        this.webcamInterval = null;
+                                    }
+                                    this.webcamStream = null;
+                                    this.webcamSiap = false;
+                                });
+                                this.webcamSiap = true;
+                                this.mulaiJadwalWebcam();
+                            } catch (e) {
+                                this.pesanGerbang = 'Izin kamera diperlukan 1 kali di awal untuk sesi ujian ini.';
+                                return false;
+                            }
+                        } else {
                             this.webcamSiap = true;
-                            this.mulaiJadwalWebcam();
-                        } catch (e) {
-                            this.pesan = 'Izin kamera diperlukan untuk sesi ujian ini.';
-                            return false;
                         }
-                    } else {
+                    } else if (this.webcamProctoring) {
                         this.webcamSiap = true;
                     }
+                    this.cekStatus();
+                    return true;
+                } finally {
+                    this.sedangMemintaIzin = false;
                 }
-                return true;
             },
             hentikanStreamMedia() {
                 this.bersihkanJadwalSnapshotKeluar();
-                if (this.peekTimer) clearInterval(this.peekTimer);
-                if (this.webcamInterval) clearInterval(this.webcamInterval);
+                this.hentikanPeekLayar();
+                if (this.screenInterval) {
+                    clearInterval(this.screenInterval);
+                    this.screenInterval = null;
+                }
+                if (this.webcamInterval) {
+                    clearInterval(this.webcamInterval);
+                    this.webcamInterval = null;
+                }
                 this.screenStream?.getTracks().forEach((t) => t.stop());
                 this.webcamStream?.getTracks().forEach((t) => t.stop());
             },
             async kirimSnapshotStream(stream, source, trigger, paksa = false) {
                 if (!stream || this.berhenti || !config.snapshotUrl) return;
                 const now = Date.now();
-                if (!paksa && (now - this.lastAutoSnapshotAt) < 7500) return;
+                const terakhir = this.lastAutoSnapshotAt[source] ?? 0;
+                if (!paksa && (now - terakhir) < 7500) return;
                 const track = stream.getVideoTracks()[0];
                 if (!track || track.readyState !== 'live') return;
-                this.lastAutoSnapshotAt = now;
+                this.lastAutoSnapshotAt[source] = now;
 
                 try {
                     const video = document.createElement('video');
@@ -526,32 +570,64 @@
                 this.exitCaptureTimers.forEach((id) => clearTimeout(id));
                 this.exitCaptureTimers = [];
             },
+            hentikanPeekLayar() {
+                this.peekUntil = 0;
+                if (this.peekTimer) {
+                    clearInterval(this.peekTimer);
+                    this.peekTimer = null;
+                }
+            },
             aktifkanPeekLayar(untilMs, serverNowMs) {
-                const sisaMs = Number(untilMs) - Number(serverNowMs || Date.now());
-                if (sisaMs <= 0) return;
+                const sisaMs = Number(untilMs || 0) - Number(serverNowMs || Date.now());
+                if (sisaMs <= 0) {
+                    this.hentikanPeekLayar();
+                    return;
+                }
                 this.peekUntil = Date.now() + Math.min(65000, sisaMs);
                 if (this.peekTimer) clearInterval(this.peekTimer);
-                if (this.screenStream) {
+                if (this.streamLayarHidup) {
                     this.kirimSnapshotStream(this.screenStream, 'screen', 'admin_peek', true);
                 }
+                if (this.streamWebcamHidup) {
+                    this.kirimSnapshotStream(this.webcamStream, 'webcam', 'admin_peek', true);
+                }
+                let tick = 0;
                 this.peekTimer = setInterval(() => {
+                    tick++;
                     if (Date.now() > this.peekUntil || this.berhenti) {
-                        clearInterval(this.peekTimer);
-                        this.peekTimer = null;
+                        this.hentikanPeekLayar();
                         return;
                     }
-                    if (this.screenStream) {
+                    if (this.streamLayarHidup) {
                         this.kirimSnapshotStream(this.screenStream, 'screen', 'admin_peek', true);
-                    } else if (this.webcamStream) {
+                    }
+                    if (this.streamWebcamHidup && (!this.streamLayarHidup || tick % 2 === 0)) {
                         this.kirimSnapshotStream(this.webcamStream, 'webcam', 'admin_peek', true);
                     }
                 }, 4000);
             },
+            mulaiJadwalLayar() {
+                if (this.screenInterval || !this.screenStream) return;
+                setTimeout(() => {
+                    if (this.streamLayarHidup) {
+                        this.kirimSnapshotStream(this.screenStream, 'screen', 'initial', true);
+                    }
+                }, 4500);
+                this.screenInterval = setInterval(() => {
+                    if (!this.berhenti && this.streamLayarHidup) {
+                        this.kirimSnapshotStream(this.screenStream, 'screen', 'periodic', false);
+                    }
+                }, 120000);
+            },
             mulaiJadwalWebcam() {
                 if (this.webcamInterval || !this.webcamStream) return;
-                setTimeout(() => this.kirimSnapshotStream(this.webcamStream, 'webcam', 'initial', true), 4000);
+                setTimeout(() => {
+                    if (this.streamWebcamHidup) {
+                        this.kirimSnapshotStream(this.webcamStream, 'webcam', 'initial', true);
+                    }
+                }, 4000);
                 this.webcamInterval = setInterval(() => {
-                    if (!this.berhenti && this.webcamStream) {
+                    if (!this.berhenti && this.streamWebcamHidup) {
                         this.kirimSnapshotStream(this.webcamStream, 'webcam', 'periodic', false);
                     }
                 }, 90000);
@@ -607,6 +683,26 @@
                     document.mozFullScreenElement ||
                     document.msFullscreenElement
                 );
+            },
+            get butuhLayarPengawas() {
+                if (this.screenProctoring === 'off') return false;
+                const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+                if (isMobile && this.screenProctoring === 'optional_mobile') return false;
+                return this.screenProctoring === 'desktop_only' || Boolean(navigator.mediaDevices?.getDisplayMedia);
+            },
+            get butuhMediaPengawas() {
+                return Boolean(this.butuhLayarPengawas || this.webcamProctoring);
+            },
+            get mediaPengawasSiap() {
+                return Boolean(this.screenSiap && this.webcamSiap);
+            },
+            get streamLayarHidup() {
+                const track = this.screenStream?.getVideoTracks?.()?.[0];
+                return Boolean(track && track.readyState === 'live');
+            },
+            get streamWebcamHidup() {
+                const track = this.webcamStream?.getVideoTracks?.()?.[0];
+                return Boolean(track && track.readyState === 'live');
             },
             init() {
                 this.muatAntreanLokal();
@@ -1455,7 +1551,11 @@
                 }
                 let hasil;
                 try {
-                    hasil = await window.kuisFetch(config.statusUrl);
+                    const sep = config.statusUrl.includes('?') ? '&' : '?';
+                    const urlStatus = config.statusUrl + sep
+                        + 'screen_ready=' + (this.streamLayarHidup ? '1' : '0')
+                        + '&webcam_ready=' + (this.streamWebcamHidup ? '1' : '0');
+                    hasil = await window.kuisFetch(urlStatus);
                 } catch {
                     return false;
                 }
@@ -1471,6 +1571,8 @@
                 this.gabungPesan(hasil.data?.pesan ?? []);
                 if (hasil.data?.screen_peek_active && hasil.data?.screen_peek_until) {
                     this.aktifkanPeekLayar(hasil.data.screen_peek_until, hasil.data.server_now);
+                } else if (this.peekTimer) {
+                    this.hentikanPeekLayar();
                 }
 
                 const batas = Number(hasil.data?.batas_akhir_at ?? 0);
@@ -1508,8 +1610,20 @@
                 return true;
             },
             async masukLayarPenuh() {
-                const mediaOk = await this.siapkanMediaPengawas();
-                if (!mediaOk) return;
+                this.pesanGerbang = '';
+                if (!this.mediaPengawasSiap) {
+                    const mediaOk = await this.siapkanMediaPengawas();
+                    if (!mediaOk) return;
+                    if (this.isFullscreen) {
+                        this.sudahMulai = true;
+                        this.layarPenuhAktif = true;
+                        this.batalkanToleransi();
+                        return;
+                    }
+                    if (navigator.userActivation && !navigator.userActivation.isActive) {
+                        return;
+                    }
+                }
                 const el = document.documentElement;
                 try {
                     if (el.requestFullscreen) {
@@ -1523,9 +1637,11 @@
                     }
                     this.sudahMulai = true;
                     this.layarPenuhAktif = true;
-                    this.batalkanToleransi();
+                    if (this.mediaPengawasSiap) {
+                        this.batalkanToleransi();
+                    }
                 } catch (e) {
-                    this.pesan = 'Mode layar penuh tidak diizinkan oleh browser Anda.';
+                    this.pesanGerbang = 'Klik tombol satu kali lagi untuk mengunci tampilan layar penuh.';
                 }
             },
             cekStatusLayarPenuh() {
@@ -1538,7 +1654,7 @@
                         this.mulaiToleransi();
                     }
                 } else {
-                    if (this.peringatanKeluar) {
+                    if (this.peringatanKeluar && this.mediaPengawasSiap) {
                         this.batalkanToleransi();
                     }
                 }
@@ -1757,7 +1873,7 @@
                     if (blocked) this.mulaiToleransi();
                 });
 
-                if (this.isFullscreen) {
+                if (this.isFullscreen && this.mediaPengawasSiap) {
                     this.sudahMulai = true;
                     this.layarPenuhAktif = true;
                 }
@@ -2589,9 +2705,9 @@
             </div>
         </div>
 
-        {{-- Gate Modal: Masuk Layar Penuh --}}
+        {{-- Gate Modal: Izin Pengawas 1x di Awal & Masuk Layar Penuh --}}
         <div
-            x-show="!sudahMulai || (!layarPenuhAktif && !peringatanKeluar && !memprosesPelanggaran)"
+            x-show="!sudahMulai || ((!mediaPengawasSiap || !layarPenuhAktif) && !peringatanKeluar && !memprosesPelanggaran)"
             x-cloak
             class="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm"
         >
@@ -2599,23 +2715,54 @@
                 <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-soft text-brand-deep">
                     <x-icon name="maximize" :size="32" />
                 </div>
-                <h2 class="text-2xl font-bold text-ink sm:text-3xl">Mode Layar Penuh Wajib</h2>
+                <h2 class="text-2xl font-bold text-ink sm:text-3xl" x-text="butuhMediaPengawas ? 'Persiapan Pengawasan & Layar Penuh' : 'Mode Layar Penuh Wajib'">Mode Layar Penuh Wajib</h2>
                 <p class="text-base leading-relaxed text-ink-muted">
-                    Untuk mencegah kecurangan, kuis ini wajib dikerjakan dalam mode <strong>Layar Penuh (Full Screen)</strong>.
-                    Jika Anda keluar dari layar penuh atau berpindah tab/aplikasi selama kuis, sistem mencatat pelanggaran dan memberi waktu untuk kembali.
-                    Saat timer peringatan habis, sistem menerapkan sanksi yang ditetapkan pengajar.
+                    <span x-show="!butuhMediaPengawas">
+                        Untuk menjaga kejujuran ujian, kuis ini wajib dikerjakan dalam mode <strong>Layar Penuh</strong>.
+                    </span>
+                    <span x-show="butuhMediaPengawas" x-cloak>
+                        Izin media pengawas <strong>hanya diminta 1 kali di awal ujian ini</strong>. Selama Anda tidak menutup berbagi layar atau memuat ulang halaman, ujian berjalan tenang tanpa popup izin lagi.
+                    </span>
                 </p>
+
+                <template x-if="butuhMediaPengawas">
+                    <ul class="space-y-2 rounded-2xl border border-outline bg-surface p-4 text-left text-sm">
+                        <template x-if="webcamProctoring">
+                            <li class="flex items-center justify-between gap-2">
+                                <span class="font-semibold text-ink">1. Izin Kamera Pengawas</span>
+                                <span class="pill text-xs font-bold" :class="webcamSiap ? 'pill-leaf' : 'pill-sun'" x-text="webcamSiap ? 'Siap' : 'Diminta 1x di awal'"></span>
+                            </li>
+                        </template>
+                        <template x-if="butuhLayarPengawas">
+                            <li class="flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="block font-semibold text-ink" x-text="webcamProctoring ? '2. Izin Berbagi Seluruh Layar' : '1. Izin Berbagi Seluruh Layar'"></span>
+                                    <span class="block text-xs text-ink-muted">Pilih tab Entire Screen / Seluruh Layar lalu tekan Share.</span>
+                                </div>
+                                <span class="pill text-xs font-bold shrink-0" :class="screenSiap ? 'pill-leaf' : 'pill-sun'" x-text="screenSiap ? 'Siap' : 'Diminta 1x di awal'"></span>
+                            </li>
+                        </template>
+                        <li class="flex items-center justify-between gap-2 border-t border-outline pt-2">
+                            <span class="font-semibold text-ink">Mode Layar Penuh</span>
+                            <span class="pill text-xs font-bold" :class="layarPenuhAktif ? 'pill-leaf' : 'pill-neutral'" x-text="layarPenuhAktif ? 'Aktif' : 'Langkah akhir'"></span>
+                        </li>
+                    </ul>
+                </template>
+
+                <p x-show="pesanGerbang" x-cloak class="rounded-xl border border-coral bg-coral-soft px-4 py-2.5 text-sm font-semibold text-coral-deep" x-text="pesanGerbang"></p>
+
                 <button
                     type="button"
                     class="btn btn-primary btn-anak w-full py-3 text-lg font-bold shadow-md"
+                    x-bind:disabled="sedangMemintaIzin"
                     x-on:click="masukLayarPenuh()"
                 >
-                    Aktifkan Layar Penuh & Mulai
+                    <span x-text="sedangMemintaIzin ? 'Menunggu izin browser...' : (butuhMediaPengawas && !mediaPengawasSiap ? 'Izinkan Akses Pengawas (1x di Awal)' : (butuhMediaPengawas ? 'Izin Siap · Masuk Layar Penuh & Mulai' : 'Aktifkan Layar Penuh & Mulai'))">Aktifkan Layar Penuh &amp; Mulai</span>
                 </button>
             </div>
         </div>
 
-        {{-- Warning Modal: Peringatan Keluar Layar Penuh (Countdown Toleransi) --}}
+        {{-- Warning Modal: Peringatan Keluar Layar Penuh / Stop Sharing (Countdown Toleransi) --}}
         <div
             x-show="peringatanKeluar"
             x-cloak
@@ -2631,11 +2778,12 @@
                     </div>
                     <div>
                         <span class="pill pill-coral text-xs font-bold uppercase tracking-wider">Pelanggaran Terdeteksi</span>
-                        <h2 id="judul-peringatan-layar" class="mt-2 text-2xl font-bold text-ink sm:text-3xl">Anda Keluar Dari Layar Penuh!</h2>
+                        <h2 id="judul-peringatan-layar" class="mt-2 text-2xl font-bold text-ink sm:text-3xl" x-text="!mediaPengawasSiap ? 'Berbagi Layar / Kamera Terhenti!' : 'Anda Keluar Dari Layar Penuh!'">Anda Keluar Dari Layar Penuh!</h2>
                     </div>
-                    <p class="text-base leading-relaxed text-ink-muted">
+                    <p class="text-base leading-relaxed text-ink-muted" x-text="!mediaPengawasSiap ? 'Sistem mendeteksi berbagi layar atau kamera pengawas dimatikan. Aktifkan kembali sekarang agar ujian dapat dilanjutkan.' : 'Sistem mendeteksi Anda keluar dari mode layar penuh atau berpindah jendela/tab. Kembali ke ujian sekarang untuk melanjutkan.'">
                         Sistem mendeteksi Anda keluar dari mode layar penuh atau berpindah jendela/tab. Kembali ke ujian sekarang untuk melanjutkan.
                     </p>
+                    <p x-show="pesanGerbang" x-cloak class="rounded-xl border border-coral bg-coral-soft px-4 py-2 text-sm font-semibold text-coral-deep" x-text="pesanGerbang"></p>
                     <div class="rounded-2xl border border-coral-deep/30 bg-coral-soft/60 p-4">
                         <p class="text-sm font-bold text-coral-deep" x-text="sisaToleransi > 0 ? 'Waktu untuk kembali' : 'Waktu kembali habis'">Waktu untuk kembali</p>
                         <p class="timer mt-1 text-5xl font-bold text-coral-deep" x-text="sisaToleransi + ' detik'" x-init="sisaToleransi = durasiPeringatan">{{ $session->durasiPeringatan() }} detik</p>
@@ -2648,11 +2796,12 @@
                     <button
                         type="button"
                         class="btn btn-primary btn-anak w-full py-3.5 text-lg font-bold shadow-lg"
+                        x-bind:disabled="sedangMemintaIzin"
                         x-on:click="masukLayarPenuh()"
                     >
-                        Kembali ke Ujian
+                        <span x-text="sedangMemintaIzin ? 'Menunggu izin browser...' : (!mediaPengawasSiap ? 'Aktifkan Kembali Pengawas & Lanjut' : 'Kembali ke Ujian')">Kembali ke Ujian</span>
                     </button>
-                    <p class="mt-2 text-sm text-ink-muted">Tombol ini tetap tersedia. Aktifkan layar penuh untuk menutup peringatan.</p>
+                    <p class="mt-2 text-sm text-ink-muted">Tombol ini tetap tersedia. Aktifkan kembali layar penuh untuk menutup peringatan.</p>
                 </div>
             </div>
         </div>

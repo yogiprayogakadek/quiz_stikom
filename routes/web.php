@@ -252,6 +252,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin', 'organ
         ->name('sessions.attempts.kick');
     Route::post('sessions/{session}/peserta/{attempt}/intip-layar', [AdminSessionController::class, 'peekScreen'])
         ->name('sessions.attempts.peek-screen');
+    Route::get('sessions/{session}/peserta/{attempt}/snapshots', [AdminSessionController::class, 'attemptSnapshots'])
+        ->name('sessions.attempts.snapshots');
     Route::post('sessions/{session}/pesan', [SessionMessageController::class, 'store'])->name('sessions.pesan');
 });
 

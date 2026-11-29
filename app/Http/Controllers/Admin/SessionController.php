@@ -250,10 +250,17 @@ class SessionController extends Controller
                 $trialSession = QuizSession::create([
                     'quiz_id' => $trialQuiz->id,
                     'kelas_id' => null,
-                    'nama' => Str::limit($sourceSession->nama.' — Simulasi', 160, ''),
+                    'nama' => Str::limit($sourceSession->nama.' - Simulasi', 160, ''),
                     'mode' => $sourceSession->mode,
                     'jenis' => 'utama',
                     'acak_opsi' => $sourceSession->acak_opsi,
+                    'navigasi_sekuensial' => (bool) $sourceSession->navigasi_sekuensial,
+                    'timer_per_soal' => (bool) $sourceSession->timer_per_soal,
+                    'pisah_konteks_soal' => (bool) $sourceSession->pisah_konteks_soal,
+                    'watermark_layar' => (bool) $sourceSession->watermark_layar,
+                    'webcam_proctoring' => (bool) $sourceSession->webcam_proctoring,
+                    'screen_proctoring' => $sourceSession->screen_proctoring ?? 'off',
+                    'batas_telat_menit' => $sourceSession->batas_telat_menit,
                     'tampilkan_pembahasan' => $sourceSession->tampilkan_pembahasan,
                     'pembahasan_mode' => $sourceSession->pembahasan_mode,
                     'leaderboard_live' => $sourceSession->leaderboard_live,
@@ -762,9 +769,24 @@ class SessionController extends Controller
     {
         $this->pastikanAttemptMilikSesi($session, $attempt);
 
+        if ($request->boolean('stop')) {
+            $attempt->forceFill(['screen_peek_until' => null])->save();
+            PesertaDimintaLayar::safeDispatch($session->id, $attempt->user_id, $attempt->id, 0);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => true,
+                    'active' => false,
+                    'screen_peek_until' => null,
+                ]);
+            }
+
+            return back()->with('sukses', 'Mode pantau langsung dihentikan.');
+        }
+
         if ($session->status !== 'berjalan' || $attempt->status !== 'berjalan') {
             throw ValidationException::withMessages([
-                'peserta' => 'Intip layar hanya tersedia untuk peserta yang sedang mengerjakan ujian.',
+                'peserta' => 'Pantau live hanya tersedia untuk peserta yang sedang mengerjakan ujian.',
             ]);
         }
 
@@ -782,13 +804,59 @@ class SessionController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
+                'active' => true,
                 'screen_peek_until' => $untilMs,
             ]);
         }
 
         $nama = $attempt->user?->nama ?? 'peserta';
 
-        return back()->with('sukses', "Permintaan tangkap layar 60 detik dikirim ke perangkat {$nama}.");
+        return back()->with('sukses', "Mode pantau langsung diaktifkan 60 detik untuk {$nama} tanpa mengganggu layar ujian.");
+    }
+
+    public function attemptSnapshots(QuizSession $session, Attempt $attempt): JsonResponse
+    {
+        $this->pastikanAttemptMilikSesi($session, $attempt);
+        $attempt->loadMissing('user', 'quizSession.organization');
+
+        $tz = $attempt->quizSession?->organization?->timezone ?: config('app.timezone', 'Asia/Makassar');
+        $nowMs = now()->getTimestampMs();
+        $peekUntil = (int) ($attempt->screen_peek_until ?? 0);
+        $media = $attempt->mediaState();
+
+        $daftar = AttemptSnapshot::query()
+            ->where('attempt_id', $attempt->id)
+            ->latest('id')
+            ->limit(16)
+            ->get()
+            ->map(fn (AttemptSnapshot $snap) => [
+                'id' => $snap->id,
+                'url' => $snap->url(),
+                'capture_source' => $snap->capture_source,
+                'trigger_type' => $snap->trigger_type,
+                'question_urutan' => $snap->question_urutan,
+                'time' => $snap->captured_at?->timezone($tz)->format('H:i:s') ?? '-',
+                'ago_seconds' => $snap->captured_at ? max(0, (int) $snap->captured_at->diffInSeconds(now())) : null,
+            ])
+            ->values();
+
+        return response()->json([
+            'ok' => true,
+            'participant_name' => $attempt->user?->nama ?? 'Peserta',
+            'participant_username' => $attempt->user?->username ?? '-',
+            'attempt_status' => $attempt->status,
+            'online' => $attempt->isOnline(),
+            'screen_ready' => $media['screen_ready'],
+            'webcam_ready' => $media['webcam_ready'],
+            'expect_screen' => $session->pakaiScreenProctoring(),
+            'expect_webcam' => (bool) $session->webcam_proctoring,
+            'screen_policy' => $session->screen_proctoring ?? 'off',
+            'screen_peek_active' => $peekUntil > $nowMs,
+            'remaining_seconds' => $peekUntil > $nowMs ? (int) ceil(($peekUntil - $nowMs) / 1000) : 0,
+            'latest_screen' => $daftar->firstWhere('capture_source', 'screen'),
+            'latest_webcam' => $daftar->firstWhere('capture_source', 'webcam'),
+            'snapshots' => $daftar,
+        ]);
     }
 
     /**
